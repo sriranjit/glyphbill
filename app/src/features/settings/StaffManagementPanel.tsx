@@ -134,7 +134,7 @@ export function StaffManagementPanel() {
   return (
     <section className="gb-card p-5 space-y-4">
       <div className="flex items-center gap-2">
-        <ShieldCheck size={16} style={{ color: 'var(--accent)' }} />
+        <ShieldCheck size={15} style={{ color: 'var(--fg-muted)' }} />
         <h2 className="text-sm font-semibold">Team &amp; User Accounts</h2>
       </div>
       <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>

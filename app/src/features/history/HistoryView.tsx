@@ -44,15 +44,8 @@ export function HistoryView() {
   if (!org) return null;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Completed &amp; Delivered History</h1>
-        <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-          Search archived bills by customer name, phone, invoice number, or date range.
-        </p>
-      </div>
-
-      <div className="gb-card p-4 space-y-2.5">
+    <div className="space-y-4">
+      <div className="gb-card p-3 space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <div className="gb-field-box flex-1 min-w-[220px]">
             <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
@@ -140,7 +133,7 @@ export function HistoryView() {
                     className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                     style={{ borderBottom: '1px solid var(--border)' }}
                   >
-                    <td className="px-4 py-3 tabular font-semibold" style={{ color: 'var(--accent)' }}>
+                    <td className="px-4 py-3 tabular font-semibold">
                       {inv.invoice_no}
                     </td>
                     <td className="px-4 py-3 tabular text-xs" style={{ color: 'var(--fg-secondary)' }}>

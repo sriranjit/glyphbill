@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
-  CalendarClock,
-  CheckCircle2,
   Flame,
-  PlusCircle,
+  Plus,
   QrCode,
   RefreshCw,
   Search,
@@ -134,39 +132,15 @@ export function ActiveDashboardView() {
   if (!org) return null;
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Active Orders &amp; Bills</h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            {invoices.length} active · Pending collection{' '}
-            <strong className="tabular" style={{ color: 'var(--fg-primary)' }}>
-              {formatMoney(counts.pendingBalance, org.currency_symbol)}
-            </strong>
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void load()} className="gb-btn gb-btn-secondary py-2 px-3 text-xs">
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-          <button type="button" onClick={() => setActiveNav('new_bill')} className="gb-btn gb-btn-primary">
-            <PlusCircle size={15} />
-            {org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}
-          </button>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {/* Pending Offline Sync Banner */}
       {pendingSyncCount > 0 && (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-xs"
           style={{ backgroundColor: 'var(--warning-soft)', borderColor: 'var(--warning)', color: 'var(--warning)' }}
         >
           <span>{pendingSyncCount} offline changes queued to sync.</span>
-          <button type="button" disabled={syncing} onClick={() => void handleSyncNow()} className="gb-btn gb-btn-secondary py-1 px-3 text-xs">
+          <button type="button" disabled={syncing} onClick={() => void handleSyncNow()} className="gb-btn gb-btn-secondary h-7 text-xs">
             {syncing ? 'Syncing…' : 'Sync Now'}
           </button>
         </div>
@@ -174,18 +148,74 @@ export function ActiveDashboardView() {
 
       {notice && (
         <div
-          className="rounded-lg px-4 py-2.5 text-xs font-medium"
+          className="rounded-md px-3.5 py-2 text-xs font-medium"
           style={{ backgroundColor: 'var(--info-soft)', color: 'var(--info)' }}
         >
           {notice}
         </div>
       )}
 
-      {/* Search + Order QR Jump + Clean Counter Filter Pills */}
-      <div className="gb-card p-4 space-y-3.5">
-        <div className="grid gap-3 md:grid-cols-12">
+      {/* Unified Desktop Ledger Panel */}
+      <section className="gb-card overflow-hidden">
+        {/* Top Row: Underline Filter Tabs + Compact Summary & Primary CTA */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 px-3"
+          style={{ borderBottom: '1px solid var(--border)' }}
+        >
+          <div className="gb-tab-bar" role="tablist" aria-label="Order status filters">
+            {(
+              [
+                ['all', 'All Active', invoices.length],
+                ['overdue', 'Overdue', counts.overdue],
+                ['today', 'Due Today', counts.dueToday],
+                ['ready', 'Ready', counts.ready],
+                ['unpaid', 'Balance Due', counts.unpaid],
+              ] as const
+            ).map(([id, label, count]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`gb-tab-btn ${tab === id ? 'active' : ''}`}
+              >
+                <span>{label}</span>
+                <span className="gb-tab-count">{count}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 py-1.5">
+            <span className="hidden sm:inline text-xs" style={{ color: 'var(--fg-muted)' }}>
+              Pending{' '}
+              <strong className="tabular font-semibold" style={{ color: 'var(--fg-primary)' }}>
+                {formatMoney(counts.pendingBalance, org.currency_symbol)}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="gb-icon-btn"
+              title="Refresh orders"
+              aria-label="Refresh"
+            >
+              <RefreshCw size={14} />
+            </button>
+            <button type="button" onClick={() => setActiveNav('new_bill')} className="gb-btn gb-btn-primary">
+              <Plus size={14} />
+              {org.enabled_modules.tailoring ? 'New Order' : 'New Bill'}
+            </button>
+          </div>
+        </div>
+
+        {/* Integrated Filter & Order Scan Bar */}
+        <div
+          className="grid gap-2.5 p-3 md:grid-cols-12"
+          style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-toolbar)' }}
+        >
           <div className="gb-field-box md:col-span-8">
-            <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
+            <Search size={14} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -195,7 +225,7 @@ export function ActiveDashboardView() {
 
           <form onSubmit={handleQuickJump} className="flex gap-2 md:col-span-4">
             <div className="gb-field-box flex-1">
-              <QrCode size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
+              <QrCode size={14} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
               <input
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
@@ -203,179 +233,168 @@ export function ActiveDashboardView() {
                 className="tabular"
               />
             </div>
-            <button type="submit" className="gb-btn gb-btn-secondary px-3 text-xs shrink-0">
+            <button type="submit" className="gb-btn gb-btn-secondary px-3 shrink-0">
               Open
             </button>
           </form>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['all', 'All Active', invoices.length, 'neutral'],
-              ['overdue', 'Overdue', counts.overdue, counts.overdue > 0 ? 'danger' : 'neutral'],
-              ['today', 'Due Today', counts.dueToday, counts.dueToday > 0 ? 'warning' : 'neutral'],
-              ['ready', 'Ready for Pickup', counts.ready, counts.ready > 0 ? 'success' : 'neutral'],
-              ['unpaid', 'Balance Due', counts.unpaid, 'neutral'],
-            ] as const
-          ).map(([id, label, count, tone]) => {
-            const active = tab === id;
-            const toneColor =
-              tone === 'danger'
-                ? 'var(--danger)'
-                : tone === 'warning'
-                  ? 'var(--warning)'
-                  : tone === 'success'
-                    ? 'var(--success)'
-                    : 'var(--fg-secondary)';
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition-colors"
+        {/* Structured Hairline Ledger Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px] border-collapse">
+            <thead>
+              <tr
+                className="text-[11px] uppercase tracking-wider"
                 style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border)',
-                  color: active ? 'var(--accent)' : toneColor,
+                  borderBottom: '1px solid var(--border)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--fg-muted)',
                 }}
               >
-                <span>{label}</span>
-                <span className="gb-count-pill">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Active Orders / Bills List */}
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="gb-card h-24 animate-pulse" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="gb-card p-10 text-center space-y-3">
-          <p className="text-sm font-medium">
-            {invoices.length === 0 ? 'No active orders or open bills yet.' : 'No orders match the current filter.'}
-          </p>
-          <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Create a bill to track order stages, print receipts with UPI QR, and record payments.
-          </p>
-          {invoices.length === 0 && (
-            <button type="button" onClick={() => setActiveNav('new_bill')} className="gb-btn gb-btn-primary text-xs">
-              <PlusCircle size={15} />
-              Create First Bill
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((inv) => {
-            const overdue = isOverdue(inv);
-            const urgent = (inv.items || []).some((i) => i.is_urgent);
-            return (
-              <button
-                key={inv.id}
-                type="button"
-                onClick={() => openInvoiceDetail(inv.id)}
-                className="gb-card w-full p-4 text-left cursor-pointer transition-colors hover:border-[var(--accent)]"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="tabular text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                        {inv.invoice_no}
-                      </span>
-                      <span className="text-sm font-semibold">{inv.customer_name_snapshot}</span>
-                      {inv.customer_mobile_snapshot && (
-                        <span className="tabular text-xs" style={{ color: 'var(--fg-muted)' }}>
-                          {inv.customer_mobile_snapshot}
-                        </span>
-                      )}
-                      {urgent && (
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                          style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
-                        >
-                          <Flame size={11} /> Urgent
-                        </span>
-                      )}
-                      {overdue && (
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                          style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
-                        >
-                          <AlertCircle size={11} /> Overdue
-                        </span>
-                      )}
+                <th className="px-4 py-2 font-medium">Invoice</th>
+                <th className="px-4 py-2 font-medium">Customer</th>
+                <th className="px-4 py-2 font-medium">Items &amp; Stage</th>
+                <th className="px-4 py-2 font-medium">Due Date</th>
+                <th className="px-4 py-2 text-right font-medium">Total</th>
+                <th className="px-4 py-2 text-right font-medium">Payment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    Loading active orders…
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12 text-center space-y-2.5">
+                    <div className="text-sm font-medium">
+                      {invoices.length === 0 ? 'No active orders yet' : 'No matching orders'}
                     </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {(inv.items || []).map((item) => (
-                        <span
-                          key={item.id}
-                          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs"
-                          style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)' }}
-                        >
-                          {item.item_order_no && (
-                            <span className="tabular font-semibold" style={{ color: 'var(--fg-primary)' }}>
-                              {item.item_order_no}
+                    {invoices.length === 0 && (
+                      <button type="button" onClick={() => setActiveNav('new_bill')} className="gb-btn gb-btn-primary">
+                        <Plus size={14} />
+                        Create First Bill
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((inv) => {
+                  const overdue = isOverdue(inv);
+                  const urgent = (inv.items || []).some((i) => i.is_urgent);
+                  return (
+                    <tr
+                      key={inv.id}
+                      onClick={() => openInvoiceDetail(inv.id)}
+                      className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                      style={{ borderBottom: '1px solid var(--border)' }}
+                    >
+                      <td className="px-4 py-3 align-top whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="tabular font-semibold" style={{ color: 'var(--fg-primary)' }}>
+                            {inv.invoice_no}
+                          </span>
+                          {urgent && (
+                            <span
+                              title="Urgent order"
+                              className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                              style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+                            >
+                              <Flame size={10} /> Urgent
                             </span>
                           )}
-                          <span style={{ color: 'var(--fg-secondary)' }}>
-                            {item.item_name} × {item.quantity}
-                          </span>
-                          <span
-                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                            style={{
-                              backgroundColor:
-                                item.work_status === 'ready' || item.work_status === 'delivered' || item.work_status === 'completed'
-                                  ? 'var(--success-soft)'
-                                  : 'var(--info-soft)',
-                              color:
-                                item.work_status === 'ready' || item.work_status === 'delivered' || item.work_status === 'completed'
-                                  ? 'var(--success)'
-                                  : 'var(--info)',
-                            }}
-                          >
-                            {STATUS_LABELS[item.work_status]}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                        </div>
+                        <div className="tabular text-[11px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                          {inv.invoice_date}
+                        </div>
+                      </td>
 
-                  <div className="text-right space-y-1 shrink-0">
-                    <div className="tabular text-sm font-semibold">
-                      {formatMoney(inv.total_amount, org.currency_symbol)}
-                    </div>
-                    {inv.payment_status === 'paid' ? (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: 'var(--success-soft)', color: 'var(--success)' }}
-                      >
-                        <CheckCircle2 size={11} /> Paid
-                      </span>
-                    ) : (
-                      <div className="text-xs tabular font-medium" style={{ color: 'var(--warning)' }}>
-                        Due {formatMoney(inv.balance_due, org.currency_symbol)}
-                      </div>
-                    )}
-                    {inv.due_date && (
-                      <div className="flex items-center justify-end gap-1 text-[11px] tabular" style={{ color: 'var(--fg-muted)' }}>
-                        <CalendarClock size={11} />
-                        {inv.due_date}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+                      <td className="px-4 py-3 align-top">
+                        <div className="font-medium">{inv.customer_name_snapshot}</div>
+                        {inv.customer_mobile_snapshot && (
+                          <div className="tabular text-[11.5px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                            {inv.customer_mobile_snapshot}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3 align-top">
+                        <div className="space-y-1">
+                          {(inv.items || []).map((item) => (
+                            <div key={item.id} className="flex flex-wrap items-center gap-1.5 text-xs">
+                              {item.item_order_no && (
+                                <span className="tabular text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>
+                                  {item.item_order_no}
+                                </span>
+                              )}
+                              <span>{item.item_name}</span>
+                              {item.quantity !== 1 && (
+                                <span className="tabular text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                                  × {item.quantity}
+                                </span>
+                              )}
+                              <span
+                                className="rounded px-1.5 py-0.5 text-[10.5px] font-medium"
+                                style={{
+                                  backgroundColor:
+                                    item.work_status === 'ready' || item.work_status === 'delivered' || item.work_status === 'completed'
+                                      ? 'var(--success-soft)'
+                                      : 'var(--bg-subtle)',
+                                  color:
+                                    item.work_status === 'ready' || item.work_status === 'delivered' || item.work_status === 'completed'
+                                      ? 'var(--success)'
+                                      : 'var(--fg-secondary)',
+                                }}
+                              >
+                                {STATUS_LABELS[item.work_status]}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3 align-top whitespace-nowrap tabular text-xs">
+                        {inv.due_date ? (
+                          <span
+                            className="inline-flex items-center gap-1"
+                            style={{ color: overdue ? 'var(--danger)' : 'var(--fg-secondary)' }}
+                          >
+                            {overdue && <AlertCircle size={12} />}
+                            {inv.due_date}
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--fg-muted)' }}>—</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3 align-top text-right whitespace-nowrap tabular font-medium">
+                        {formatMoney(inv.total_amount, org.currency_symbol)}
+                      </td>
+
+                      <td className="px-4 py-3 align-top text-right whitespace-nowrap">
+                        {inv.payment_status === 'paid' ? (
+                          <span
+                            className="rounded px-2 py-0.5 text-[11px] font-medium"
+                            style={{ backgroundColor: 'var(--success-soft)', color: 'var(--success)' }}
+                          >
+                            Paid
+                          </span>
+                        ) : (
+                          <div className="tabular text-xs font-medium" style={{ color: 'var(--warning)' }}>
+                            Due {formatMoney(inv.balance_due, org.currency_symbol)}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+      </section>
     </div>
   );
 }

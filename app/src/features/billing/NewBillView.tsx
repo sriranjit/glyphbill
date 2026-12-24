@@ -336,57 +336,46 @@ export function NewBillView() {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">
-            {org.enabled_modules.tailoring ? 'New Order & Bill' : 'New Bill / POS'}
-          </h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Atomic invoice numbering, auto-filled measurements, and live balance calculation.
-          </p>
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
+        <div className="flex items-center gap-2">
+          <span style={{ color: 'var(--fg-muted)' }}>Bill Date</span>
+          <DatePicker
+            size="sm"
+            align="right"
+            value={invoiceDate}
+            onChange={(nextBillDate) => {
+              setInvoiceDate(nextBillDate);
+              if (defaultDueDate && nextBillDate && defaultDueDate < nextBillDate) {
+                setDefaultDueDate(nextBillDate);
+              }
+              clearFieldErr('default_due');
+            }}
+            className="w-[140px]"
+            ariaLabel="Bill date"
+          />
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <span style={{ color: 'var(--fg-muted)' }}>Bill Date</span>
-            <DatePicker
-              size="sm"
-              align="right"
-              value={invoiceDate}
-              onChange={(nextBillDate) => {
-                setInvoiceDate(nextBillDate);
-                if (defaultDueDate && nextBillDate && defaultDueDate < nextBillDate) {
-                  setDefaultDueDate(nextBillDate);
-                }
-                clearFieldErr('default_due');
-              }}
-              className="w-[144px]"
-              ariaLabel="Bill date"
-            />
-          </div>
-          {org.enabled_modules.tailoring && (
-            <div>
-              <div className="flex items-center gap-2">
-                <span style={{ color: 'var(--fg-muted)' }}>Due Date</span>
-                <DatePicker
-                  size="sm"
-                  align="right"
-                  value={defaultDueDate}
-                  minDate={invoiceDate}
-                  onChange={(d) => {
-                    setDefaultDueDate(d);
-                    clearFieldErr('default_due');
-                  }}
-                  hasError={Boolean(fieldErrors.default_due)}
-                  className="w-[144px]"
-                  ariaLabel="Due date"
-                />
-              </div>
-              {fieldErrors.default_due && <p className="gb-field-error text-right">{fieldErrors.default_due}</p>}
+        {org.enabled_modules.tailoring && (
+          <div>
+            <div className="flex items-center gap-2">
+              <span style={{ color: 'var(--fg-muted)' }}>Due Date</span>
+              <DatePicker
+                size="sm"
+                align="right"
+                value={defaultDueDate}
+                minDate={invoiceDate}
+                onChange={(d) => {
+                  setDefaultDueDate(d);
+                  clearFieldErr('default_due');
+                }}
+                hasError={Boolean(fieldErrors.default_due)}
+                className="w-[140px]"
+                ariaLabel="Due date"
+              />
             </div>
-          )}
-        </div>
+            {fieldErrors.default_due && <p className="gb-field-error text-right">{fieldErrors.default_due}</p>}
+          </div>
+        )}
       </div>
 
       {error && (
@@ -618,7 +607,7 @@ export function NewBillView() {
                     className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium cursor-pointer transition-colors hover:border-[var(--accent)] disabled:opacity-45 disabled:cursor-not-allowed"
                     style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
                   >
-                    <Plus size={13} style={{ color: 'var(--accent)' }} />
+                    <Plus size={12} style={{ color: 'var(--fg-muted)' }} />
                     <span>{cat.name}</span>
                     <span className="tabular" style={{ color: 'var(--fg-muted)' }}>
                       {formatMoney(cat.unit_price, org.currency_symbol)}
@@ -659,8 +648,8 @@ export function NewBillView() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className="flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold tabular"
-                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                          className="flex h-6 w-6 items-center justify-center rounded text-xs font-semibold tabular"
+                          style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)', color: 'var(--fg-secondary)' }}
                         >
                           {idx + 1}
                         </span>
@@ -847,7 +836,7 @@ export function NewBillView() {
                       <div className="space-y-2.5 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5 text-xs font-semibold">
-                            <Ruler size={13} style={{ color: 'var(--accent)' }} />
+                            <Ruler size={13} style={{ color: 'var(--fg-muted)' }} />
                             Measurements · {visibleMeas.length} fields
                           </span>
                           {line.templateKeys.length > 0 && (
@@ -878,7 +867,7 @@ export function NewBillView() {
                             return (
                               <div key={m.key}>
                                 <label className="mb-0.5 block text-[11px] truncate" title={m.label}>
-                                  <span className="tabular font-semibold" style={{ color: 'var(--accent)' }}>{m.code}</span>{' '}
+                                  <span className="tabular font-semibold" style={{ color: 'var(--fg-primary)' }}>{m.code}</span>{' '}
                                   <span style={{ color: 'var(--fg-muted)' }}>{m.label}</span>
                                 </label>
                                 <input
@@ -985,7 +974,7 @@ export function NewBillView() {
                 style={{ borderTop: '1px solid var(--border)' }}
               >
                 <span>Grand Total</span>
-                <span className="tabular" style={{ color: 'var(--accent)' }}>
+                <span className="tabular" style={{ color: 'var(--fg-primary)' }}>
                   {formatMoney(totals.grand, org.currency_symbol)}
                 </span>
               </div>

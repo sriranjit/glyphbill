@@ -154,17 +154,14 @@ export function BrandingSettings() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Business Settings &amp; Users</h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Customize your shop logo, contact details, UPI QR, active modules, staff limits, and user accounts.
-          </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+          {org.name} · Configuration &amp; team access
         </div>
 
         <button type="submit" form="branding-settings-form" disabled={saving} className="gb-btn gb-btn-primary">
-          <Save size={15} />
+          <Save size={14} />
           {saving ? 'Saving…' : 'Save Changes'}
         </button>
       </div>
@@ -429,7 +426,7 @@ export function BrandingSettings() {
           {/* Staff Access & Discount Rules */}
           <section className="gb-card space-y-3 p-5">
             <div className="flex items-center gap-2">
-              <Shield size={15} style={{ color: 'var(--accent)' }} />
+              <Shield size={14} style={{ color: 'var(--fg-muted)' }} />
               <h2 className="text-sm font-semibold">Staff Role Rules</h2>
             </div>
 

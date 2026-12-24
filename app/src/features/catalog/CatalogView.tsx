@@ -160,17 +160,11 @@ export function CatalogView() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">
-            {org.enabled_modules.inventory ? 'Catalog & Inventory' : 'Garments, Services & Rates'}
-          </h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            {isAdmin
-              ? 'Manage pricing, order prefixes, stock levels, and measurement templates.'
-              : 'Read-only rate card. Admin access is required to edit pricing.'}
-          </p>
+        <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+          {filtered.length} item{filtered.length === 1 ? '' : 's'}
+          {!isAdmin ? ' · Read-only rate card' : ''}
         </div>
 
         {isAdmin && (
@@ -198,7 +192,7 @@ export function CatalogView() {
             }}
             className="gb-btn gb-btn-primary"
           >
-            <Plus size={15} />
+            <Plus size={14} />
             Add Item
           </button>
         )}

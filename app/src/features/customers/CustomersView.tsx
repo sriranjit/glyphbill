@@ -173,13 +173,10 @@ export function CustomersView() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Customers</h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Manage customer contact records{org?.enabled_modules.tailoring ? ' and saved family measurement profiles' : ''}.
-          </p>
+        <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+          {customers.length} customer{customers.length === 1 ? '' : 's'}
         </div>
         <button
           type="button"
@@ -191,7 +188,7 @@ export function CustomersView() {
           }}
           className="gb-btn gb-btn-primary"
         >
-          <UserPlus size={15} />
+          <UserPlus size={14} />
           Add Customer
         </button>
       </div>
@@ -408,11 +405,11 @@ export function CustomersView() {
                     }}
                     className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left bg-transparent border-0 cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                      backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
                     }}
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-medium" style={{ color: active ? 'var(--accent)' : 'var(--fg-primary)' }}>
+                      <div className="truncate font-medium" style={{ color: 'var(--fg-primary)' }}>
                         {c.name}
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-xs tabular" style={{ color: 'var(--fg-muted)' }}>

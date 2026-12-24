@@ -9,7 +9,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
-  PlusCircle,
+  Plus,
   Search,
   Settings,
   Sun,
@@ -66,11 +66,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!org || !profile) return null;
 
   const allNavItems: NavItem[] = [
-    { id: 'dashboard', label: 'Active Orders & Bills', shortLabel: 'Active', section: 'operations', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Active Orders', shortLabel: 'Active', section: 'operations', icon: LayoutDashboard },
     { id: 'customers', label: 'Customers', shortLabel: 'Customers', section: 'operations', icon: Users },
     { id: 'catalog', label: org.enabled_modules.inventory ? 'Catalog & Stock' : 'Garments & Rates', shortLabel: 'Catalog', section: 'operations', icon: Package },
     ...(canViewHistory
-      ? [{ id: 'history' as NavSection, label: 'Completed History', shortLabel: 'History', section: 'operations' as const, icon: History }]
+      ? [{ id: 'history' as NavSection, label: 'History', shortLabel: 'History', section: 'operations' as const, icon: History }]
       : []),
     { id: 'analytics', label: 'Analytics & Cash Book', shortLabel: 'Analytics', section: 'admin', icon: BarChart3, adminOnly: true },
     { id: 'settings', label: 'Settings & Users', shortLabel: 'Settings', section: 'admin', icon: Settings, adminOnly: true },
@@ -80,27 +80,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const opsItems = navItems.filter((i) => i.section === 'operations');
   const adminItems = navItems.filter((i) => i.section === 'admin');
 
+  const newLabel = org.enabled_modules.tailoring ? 'New Order' : 'New Bill';
+
   const pageTitle =
     selectedInvoiceId !== null
-      ? 'Bill & Order Details'
+      ? 'Invoice Details'
       : activeNav === 'new_bill'
         ? org.enabled_modules.tailoring
           ? 'New Order & Bill'
           : 'New Bill'
-        : navItems.find((n) => n.id === activeNav)?.label || 'Active Orders & Bills';
+        : navItems.find((n) => n.id === activeNav)?.label || 'Active Orders';
 
   const navigate = (id: NavSection) => {
     setActiveNav(id);
     setMobileDrawerOpen(false);
   };
 
+  const isNewBillActive = activeNav === 'new_bill' && selectedInvoiceId === null;
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden" style={{ backgroundColor: 'var(--bg-canvas)' }}>
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Desktop Collapsible Sidebar (Full 240px <-> Compact 64px Icon Rail) */}
+        {/* Desktop Collapsible Sidebar (224px Full <-> 56px Compact Icon Rail) */}
         <aside
           className={`hidden md:flex shrink-0 flex-col overflow-hidden transition-[width] duration-150 ${
-            sidebarOpen ? 'w-[240px]' : 'w-[64px]'
+            sidebarOpen ? 'w-[224px]' : 'w-[56px]'
           }`}
           style={{
             backgroundColor: 'var(--bg-sidebar)',
@@ -109,8 +113,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {/* Business Identity Header */}
           <div
-            className={`flex items-center h-[56px] shrink-0 ${
-              sidebarOpen ? 'gap-3 px-4' : 'justify-center px-2'
+            className={`flex items-center h-[48px] shrink-0 ${
+              sidebarOpen ? 'gap-2.5 px-3.5' : 'justify-center px-2'
             }`}
             style={{ borderBottom: '1px solid var(--border)' }}
           >
@@ -118,33 +122,49 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <img
                 src={org.logo_url}
                 alt={org.name}
-                className="h-8 w-8 shrink-0 rounded-lg object-contain p-0.5"
+                className="h-7 w-7 shrink-0 rounded-md object-contain p-0.5"
                 style={{ backgroundColor: '#ffffff', border: '1px solid var(--border)' }}
               />
             ) : (
-              <GlyphBillLogo size={32} />
+              <GlyphBillLogo size={26} />
             )}
             {sidebarOpen && (
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13.5px] font-semibold leading-tight">{org.name}</div>
-                <div className="truncate text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                  {org.tagline || 'Billing Workspace'}
-                </div>
+                <div className="truncate text-[13px] font-semibold leading-tight">{org.name}</div>
               </div>
             )}
           </div>
 
-          {/* Primary Action Button */}
-          <div className={sidebarOpen ? 'p-3 pb-2' : 'p-2.5 pb-1.5 flex justify-center'}>
+          {/* Restrained Compose Action (Linear-style subtle bordered row, zero loud neon fill) */}
+          <div className={sidebarOpen ? 'px-2.5 pt-3 pb-1.5' : 'px-2 pt-3 pb-1.5 flex justify-center'}>
             <button
               type="button"
               onClick={() => navigate('new_bill')}
-              title={org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}
-              className={`gb-btn gb-btn-primary ${sidebarOpen ? 'w-full justify-center' : 'w-10 h-10 p-0'}`}
+              title={`${newLabel} · Ctrl+N`}
+              className={`flex items-center rounded-md border text-[12.5px] font-medium cursor-pointer transition-colors ${
+                sidebarOpen ? 'w-full justify-between px-2.5 h-[32px]' : 'w-9 h-9 justify-center p-0'
+              }`}
+              style={{
+                backgroundColor: isNewBillActive ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                borderColor: isNewBillActive ? 'var(--accent)' : 'var(--border)',
+                color: isNewBillActive ? 'var(--accent)' : 'var(--fg-primary)',
+              }}
             >
-              <PlusCircle size={16} />
+              <span className="flex items-center gap-2 min-w-0">
+                <Plus size={14} className="shrink-0" style={{ color: 'var(--accent)' }} />
+                {sidebarOpen && <span className="truncate">{newLabel}</span>}
+              </span>
               {sidebarOpen && (
-                <span>{org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}</span>
+                <kbd
+                  className="rounded px-1.5 py-0.5 text-[10px] font-normal shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bg-sidebar)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--fg-muted)',
+                  }}
+                >
+                  Ctrl+N
+                </kbd>
               )}
             </button>
           </div>
@@ -161,15 +181,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     type="button"
                     title={!sidebarOpen ? item.label : undefined}
                     onClick={() => navigate(item.id)}
-                    className={`flex w-full items-center rounded-lg text-[13px] font-medium cursor-pointer border-0 transition-colors ${
-                      sidebarOpen ? 'gap-2.5 px-3 py-2' : 'justify-center h-10 p-0'
+                    className={`flex w-full items-center rounded-md text-[12.5px] cursor-pointer border-0 transition-colors ${
+                      sidebarOpen ? 'gap-2.5 px-2.5 h-[32px]' : 'justify-center h-9 p-0'
                     }`}
                     style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                      color: active ? 'var(--accent)' : 'var(--fg-secondary)',
+                      backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
+                      color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
+                      fontWeight: active ? 600 : 500,
                     }}
                   >
-                    <Icon size={16} className="shrink-0" />
+                    <Icon
+                      size={15}
+                      className="shrink-0"
+                      style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
+                    />
                     {sidebarOpen && <span className="truncate">{item.label}</span>}
                   </button>
                 );
@@ -179,8 +204,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {adminItems.length > 0 && (
               <div className="space-y-0.5 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
                 {sidebarOpen && (
-                  <div className="px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
-                    Administration
+                  <div
+                    className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-wider"
+                    style={{ color: 'var(--fg-muted)' }}
+                  >
+                    Manage
                   </div>
                 )}
                 {adminItems.map((item) => {
@@ -192,15 +220,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       type="button"
                       title={!sidebarOpen ? item.label : undefined}
                       onClick={() => navigate(item.id)}
-                      className={`flex w-full items-center rounded-lg text-[13px] font-medium cursor-pointer border-0 transition-colors ${
-                        sidebarOpen ? 'gap-2.5 px-3 py-2' : 'justify-center h-10 p-0'
+                      className={`flex w-full items-center rounded-md text-[12.5px] cursor-pointer border-0 transition-colors ${
+                        sidebarOpen ? 'gap-2.5 px-2.5 h-[32px]' : 'justify-center h-9 p-0'
                       }`}
                       style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                        color: active ? 'var(--accent)' : 'var(--fg-secondary)',
+                        backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
+                        color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
+                        fontWeight: active ? 600 : 500,
                       }}
                     >
-                      <Icon size={16} className="shrink-0" />
+                      <Icon
+                        size={15}
+                        className="shrink-0"
+                        style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
+                      />
                       {sidebarOpen && <span className="truncate">{item.label}</span>}
                     </button>
                   );
@@ -209,26 +242,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </nav>
 
-          {/* User Profile Card */}
+          {/* Compact User Footer */}
           <div
             className={`flex items-center shrink-0 ${
-              sidebarOpen ? 'justify-between gap-2 px-3.5 py-3' : 'justify-center py-2.5'
+              sidebarOpen ? 'justify-between gap-2 px-3 py-2.5' : 'justify-center py-2'
             }`}
-            style={{ borderTop: '1px solid var(--border)', backgroundColor: 'var(--bg-chrome)' }}
+            style={{ borderTop: '1px solid var(--border)' }}
           >
             {sidebarOpen && (
               <div className="min-w-0">
-                <div className="truncate text-xs font-semibold">{profile.full_name}</div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase"
-                    style={{
-                      backgroundColor: isAdmin ? 'var(--accent-soft)' : 'var(--info-soft)',
-                      color: isAdmin ? 'var(--accent)' : 'var(--info)',
-                    }}
-                  >
-                    {isAdmin ? 'Admin' : 'Staff'}
-                  </span>
+                <div className="truncate text-xs font-medium">{profile.full_name}</div>
+                <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                  {isAdmin ? 'Admin' : 'Staff'}
                 </div>
               </div>
             )}
@@ -239,21 +264,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               title="Sign out"
               aria-label="Sign out"
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
             </button>
           </div>
         </aside>
 
-        {/* Right Main Column: Clean Top Bar + Scrollable Canvas */}
+        {/* Right Main Column: Crisp 48px Top Bar + Scrollable Canvas */}
         <div className="flex flex-1 flex-col min-w-0">
           <header
-            className="flex h-[56px] shrink-0 items-center justify-between gap-3 px-4 md:px-6"
+            className="flex h-[48px] shrink-0 items-center justify-between gap-3 px-4 md:px-5"
             style={{
               backgroundColor: 'var(--bg-toolbar)',
               borderBottom: '1px solid var(--border)',
             }}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={toggleSidebar}
@@ -261,35 +286,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
                 aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
               >
-                {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+                {sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
               </button>
 
-              {/* Mobile Shop Logo */}
+              {/* Mobile Logo */}
               <div className="flex items-center gap-2 md:hidden">
                 {org.logo_url ? (
                   <img
                     src={org.logo_url}
                     alt={org.name}
-                    className="h-7 w-7 rounded-md object-contain bg-white p-0.5"
+                    className="h-6 w-6 rounded object-contain bg-white p-0.5"
                   />
                 ) : (
-                  <GlyphBillLogo size={28} />
+                  <GlyphBillLogo size={24} />
                 )}
               </div>
 
-              <span className="truncate text-[14.5px] font-semibold tracking-tight">{pageTitle}</span>
+              <h1 className="truncate text-[13.5px] font-semibold tracking-tight m-0">{pageTitle}</h1>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Single Quick Jump control (pill on >= sm, compact icon on mobile) */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setCommandPaletteOpen(true)}
-                className="gb-cmd-trigger hidden sm:inline-flex min-w-[210px]"
+                className="gb-cmd-trigger hidden sm:inline-flex min-w-[200px]"
                 title="Quick Jump"
               >
                 <span className="flex items-center gap-2">
-                  <Search size={14} />
+                  <Search size={13} />
                   <span>Quick jump…</span>
                 </span>
                 <kbd>Ctrl+K</kbd>
@@ -301,7 +325,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="gb-icon-btn sm:hidden"
                 aria-label="Quick jump"
               >
-                <Search size={16} />
+                <Search size={15} />
               </button>
 
               <button
@@ -311,23 +335,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 aria-label="Toggle theme"
               >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
               </button>
 
-              {/* Mobile Navigation Drawer Trigger (Strictly Hidden on Desktop) */}
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
                 className="gb-icon-btn md:hidden"
                 aria-label="Open navigation menu"
               >
-                <Menu size={17} />
+                <Menu size={16} />
               </button>
             </div>
           </header>
 
           {/* Main Workspace Canvas */}
-          <main className="flex-1 overflow-y-auto p-4 pb-20 md:p-6 md:pb-6">
+          <main className="flex-1 overflow-y-auto p-4 pb-20 md:p-5 md:pb-6">
             <div className="mx-auto max-w-6xl">{children}</div>
           </main>
         </div>
@@ -355,9 +378,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
             />
             {isPreviewMode
-              ? 'Local Workspace'
+              ? 'Local'
               : pendingSyncCount > 0
-                ? `${pendingSyncCount} Pending Sync`
+                ? `${pendingSyncCount} Pending`
                 : 'Synced'}
           </span>
           <span>GlyphBill v1.0</span>
@@ -375,7 +398,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {[
           { id: 'dashboard' as NavSection, label: 'Active', icon: LayoutDashboard },
-          { id: 'new_bill' as NavSection, label: 'New Bill', icon: PlusCircle },
+          { id: 'new_bill' as NavSection, label: 'New', icon: Plus },
           { id: 'customers' as NavSection, label: 'Customers', icon: Users },
           { id: (isAdmin ? 'analytics' : 'catalog') as NavSection, label: isAdmin ? 'Reports' : 'Catalog', icon: isAdmin ? BarChart3 : Package },
         ].map((tab) => {
@@ -389,7 +412,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium bg-transparent border-0 cursor-pointer"
               style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
             >
-              <Icon size={17} />
+              <Icon size={16} />
               <span>{tab.label}</span>
             </button>
           );
@@ -403,7 +426,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setMobileDrawerOpen(false)}
         >
           <div
-            className="flex h-full w-72 flex-col p-4 space-y-4"
+            className="flex h-full w-68 flex-col p-4 space-y-3"
             style={{ backgroundColor: 'var(--bg-sidebar)', borderLeft: '1px solid var(--border)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -415,7 +438,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
               <button type="button" onClick={() => setMobileDrawerOpen(false)} className="gb-icon-btn" aria-label="Close menu">
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 
@@ -424,11 +447,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => navigate('new_bill')}
               className="gb-btn gb-btn-primary w-full justify-center"
             >
-              <PlusCircle size={15} />
-              {org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}
+              <Plus size={14} />
+              {newLabel}
             </button>
 
-            <div className="flex-1 space-y-1 overflow-y-auto">
+            <div className="flex-1 space-y-0.5 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeNav === item.id;
@@ -437,13 +460,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={item.id}
                     type="button"
                     onClick={() => navigate(item.id)}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium border-0 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium border-0 cursor-pointer"
                     style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                      color: active ? 'var(--accent)' : 'var(--fg-secondary)',
+                      backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
+                      color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
                     }}
                   >
-                    <Icon size={16} />
+                    <Icon size={15} style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -458,7 +481,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               className="gb-btn gb-btn-secondary w-full"
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
               Sign Out
             </button>
           </div>

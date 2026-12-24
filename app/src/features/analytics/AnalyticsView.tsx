@@ -69,8 +69,8 @@ export function AnalyticsView() {
 
   if (!isAdmin) {
     return (
-      <div className="gb-card p-8 flex items-center gap-3 text-sm" style={{ color: 'var(--danger)' }}>
-        <ShieldAlert size={20} />
+      <div className="gb-card p-6 flex items-center gap-3 text-xs" style={{ color: 'var(--danger)' }}>
+        <ShieldAlert size={18} />
         <span>Analytics and Day-End Cash Book are restricted to Admin accounts.</span>
       </div>
     );
@@ -124,7 +124,7 @@ export function AnalyticsView() {
       }
 
       XLSX.writeFile(wb, `${org.slug || 'glyphbill'}_report_${fromDate}_to_${toDate}.xlsx`);
-      setNotice({ kind: 'ok', text: 'Excel workbook exported successfully.' });
+      setNotice({ kind: 'ok', text: 'Excel workbook exported.' });
     } catch (err) {
       setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Excel export failed' });
     }
@@ -136,7 +136,7 @@ export function AnalyticsView() {
       const filename = `${org.slug || 'glyphbill'}-backup-${todayIso}.json`;
       if (window.glyphbillDesktop?.writeBackup) {
         const res = await window.glyphbillDesktop.writeBackup(filename, json);
-        setNotice({ kind: 'ok', text: `Local Desktop backup saved: ${res.path || filename}` });
+        setNotice({ kind: 'ok', text: `Backup saved: ${res.path || filename}` });
       } else {
         const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -156,30 +156,10 @@ export function AnalyticsView() {
   const totalCollectedForBar = Math.max(1, Number(analytics?.total_collected) || 0);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Analytics &amp; Day-End Cash Book</h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Revenue summaries, payment mode breakdown, Excel export, and local backups.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void handleExportExcel()} className="gb-btn gb-btn-secondary text-xs">
-            <Download size={14} />
-            Export Excel
-          </button>
-          <button type="button" onClick={() => void handleLocalBackup()} className="gb-btn gb-btn-primary text-xs">
-            <HardDriveDownload size={14} />
-            Save Backup
-          </button>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {notice && (
         <div
-          className="rounded-lg px-4 py-2.5 text-xs font-medium"
+          className="rounded-md px-3.5 py-2 text-xs font-medium"
           style={{
             backgroundColor: notice.kind === 'ok' ? 'var(--success-soft)' : 'var(--danger-soft)',
             color: notice.kind === 'ok' ? 'var(--success)' : 'var(--danger)',
@@ -189,18 +169,17 @@ export function AnalyticsView() {
         </div>
       )}
 
-      {/* Refined Analytics Date Filter Bar */}
-      <div className="gb-card p-4 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Active-State Segmented Day Presets */}
+      {/* Compact Control Strip: Date Range + Exports */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="gb-segment-group flex-wrap">
             {(
               [
                 ['today', 'Today'],
-                ['7d', '7 Days'],
-                ['30d', '30 Days'],
-                ['month', 'This Month'],
-                ['90d', '90 Days'],
+                ['7d', '7D'],
+                ['30d', '30D'],
+                ['month', 'Month'],
+                ['90d', '90D'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -214,74 +193,96 @@ export function AnalyticsView() {
             ))}
           </div>
 
-          {/* Custom Date Range Pickers + Refresh */}
-          <div className="flex flex-wrap items-center gap-2">
-            <DatePicker
-              size="sm"
-              value={fromDate}
-              maxDate={toDate || undefined}
-              onChange={(d) => {
-                setFromDate(d);
-                setPreset('custom');
-              }}
-              hasError={Boolean(rangeError)}
-              className="w-[144px]"
-              ariaLabel="Start date"
-            />
-            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
-              to
-            </span>
-            <DatePicker
-              size="sm"
-              align="right"
-              value={toDate}
-              minDate={fromDate || undefined}
-              onChange={(d) => {
-                setToDate(d);
-                setPreset('custom');
-              }}
-              hasError={Boolean(rangeError)}
-              className="w-[144px]"
-              ariaLabel="End date"
-            />
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="gb-icon-btn border"
-              style={{ borderColor: 'var(--border)' }}
-              title="Refresh analytics"
-              aria-label="Refresh"
-            >
-              <RefreshCw size={14} />
-            </button>
-          </div>
+          <DatePicker
+            size="sm"
+            value={fromDate}
+            maxDate={toDate || undefined}
+            onChange={(d) => {
+              setFromDate(d);
+              setPreset('custom');
+            }}
+            hasError={Boolean(rangeError)}
+            className="w-[138px]"
+            ariaLabel="Start date"
+          />
+          <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>–</span>
+          <DatePicker
+            size="sm"
+            align="right"
+            value={toDate}
+            minDate={fromDate || undefined}
+            onChange={(d) => {
+              setToDate(d);
+              setPreset('custom');
+            }}
+            hasError={Boolean(rangeError)}
+            className="w-[138px]"
+            ariaLabel="End date"
+          />
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="gb-icon-btn border"
+            style={{ borderColor: 'var(--border)' }}
+            title="Refresh"
+            aria-label="Refresh"
+          >
+            <RefreshCw size={13} />
+          </button>
         </div>
 
-        {rangeError && <p className="gb-field-error">{rangeError}</p>}
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => void handleExportExcel()} className="gb-btn gb-btn-secondary">
+            <Download size={13} />
+            Export Excel
+          </button>
+          <button type="button" onClick={() => void handleLocalBackup()} className="gb-btn gb-btn-secondary">
+            <HardDriveDownload size={13} />
+            Backup
+          </button>
+        </div>
       </div>
 
-      {/* KPI Summary Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {rangeError && <p className="gb-field-error">{rangeError}</p>}
+
+      {/* Single Unified 4-Column Hairline Metric Strip (No Puffy KPI Cards) */}
+      <section className="gb-card grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x" style={{ borderColor: 'var(--border)' }}>
         {[
-          { label: 'Total Billed', value: formatMoney(analytics?.total_billed || 0, org.currency_symbol), sub: `${analytics?.delivered_in_range || 0} completed in range` },
-          { label: 'Total Collected', value: formatMoney(analytics?.total_collected || 0, org.currency_symbol), sub: 'All payment modes' },
-          { label: 'Pending Receivables', value: formatMoney(analytics?.total_pending_due || 0, org.currency_symbol), sub: 'Across open bills' },
-          { label: 'Active / Overdue Jobs', value: `${analytics?.active_jobs || 0} / ${analytics?.overdue_jobs || 0}`, sub: org.enabled_modules.inventory ? `${analytics?.low_stock_count || 0} low stock items` : 'In workshop pipeline' },
-        ].map((kpi) => (
-          <div key={kpi.label} className="gb-card p-4 space-y-1">
-            <div className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>{kpi.label}</div>
-            <div className="text-xl font-semibold tabular">
-              {loading ? '—' : kpi.value}
+          {
+            label: 'Total Billed',
+            value: formatMoney(analytics?.total_billed || 0, org.currency_symbol),
+            meta: `${analytics?.delivered_in_range || 0} completed`,
+          },
+          {
+            label: 'Collected',
+            value: formatMoney(analytics?.total_collected || 0, org.currency_symbol),
+            meta: `${modeEntries.length || 0} modes`,
+          },
+          {
+            label: 'Pending Due',
+            value: formatMoney(analytics?.total_pending_due || 0, org.currency_symbol),
+            meta: 'Open receivables',
+          },
+          {
+            label: 'Active / Overdue',
+            value: `${analytics?.active_jobs || 0} / ${analytics?.overdue_jobs || 0}`,
+            meta: org.enabled_modules.inventory ? `${analytics?.low_stock_count || 0} low stock` : 'Open jobs',
+          },
+        ].map((m) => (
+          <div key={m.label} className="px-4 py-3.5" style={{ borderColor: 'var(--border)' }}>
+            <div className="text-[11.5px] font-medium" style={{ color: 'var(--fg-muted)' }}>{m.label}</div>
+            <div className="mt-1 text-lg font-semibold tabular tracking-tight">
+              {loading ? '—' : m.value}
             </div>
-            <div className="text-xs" style={{ color: 'var(--fg-secondary)' }}>{kpi.sub}</div>
+            <div className="mt-0.5 text-[11px]" style={{ color: 'var(--fg-muted)' }}>{m.meta}</div>
           </div>
         ))}
-      </div>
+      </section>
 
       {/* Mode Breakdown + Top Items */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        <section className="gb-card p-5 space-y-4 lg:col-span-5">
-          <h2 className="text-sm font-semibold">Collections by Payment Mode</h2>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className="gb-card p-4 space-y-3.5 lg:col-span-5">
+          <h2 className="text-[13px] font-semibold">Collections by Mode</h2>
           {modeEntries.length === 0 ? (
             <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No collections in selected period.</p>
           ) : (
@@ -289,15 +290,16 @@ export function AnalyticsView() {
               {modeEntries.map(([mode, amt]) => {
                 const pct = Math.min(100, Math.round((Number(amt) / totalCollectedForBar) * 100));
                 return (
-                  <div key={mode} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span className="uppercase">{mode}</span>
-                      <span className="tabular font-semibold">
-                        {formatMoney(Number(amt), org.currency_symbol)} · {pct}%
+                  <div key={mode} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="uppercase font-medium" style={{ color: 'var(--fg-secondary)' }}>{mode}</span>
+                      <span className="tabular font-medium">
+                        {formatMoney(Number(amt), org.currency_symbol)}
+                        <span className="ml-1.5" style={{ color: 'var(--fg-muted)' }}>{pct}%</span>
                       </span>
                     </div>
-                    <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }} />
+                    <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: 'var(--accent-solid)' }} />
                     </div>
                   </div>
                 );
@@ -306,25 +308,27 @@ export function AnalyticsView() {
           )}
         </section>
 
-        <section className="gb-card p-5 space-y-3 lg:col-span-7">
-          <h2 className="text-sm font-semibold">Top Garments &amp; Items</h2>
+        <section className="gb-card overflow-hidden lg:col-span-7">
+          <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
+            <h2 className="text-[13px] font-semibold">Top Items</h2>
+          </div>
           {(analytics?.top_items || []).length === 0 ? (
-            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No item sales recorded in this date range.</p>
+            <p className="p-4 text-xs" style={{ color: 'var(--fg-muted)' }}>No sales recorded in this date range.</p>
           ) : (
-            <table className="w-full text-left text-sm border-collapse">
+            <table className="w-full text-left text-[13px] border-collapse">
               <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--fg-muted)' }}>
-                  <th className="py-2 font-medium">Item</th>
-                  <th className="py-2 text-right font-medium">Qty</th>
-                  <th className="py-2 text-right font-medium">Revenue</th>
+                <tr className="text-[11px] uppercase tracking-wider" style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
+                  <th className="px-4 py-2 font-medium">Item</th>
+                  <th className="px-4 py-2 text-right font-medium">Qty</th>
+                  <th className="px-4 py-2 text-right font-medium">Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {(analytics?.top_items || []).map((t) => (
                   <tr key={t.item_name} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td className="py-2 font-medium">{t.item_name}</td>
-                    <td className="py-2 text-right tabular">{t.total_qty}</td>
-                    <td className="py-2 text-right tabular font-semibold">
+                    <td className="px-4 py-2.5 font-medium">{t.item_name}</td>
+                    <td className="px-4 py-2.5 text-right tabular" style={{ color: 'var(--fg-secondary)' }}>{t.total_qty}</td>
+                    <td className="px-4 py-2.5 text-right tabular font-medium">
                       {formatMoney(t.total_revenue, org.currency_symbol)}
                     </td>
                   </tr>
@@ -338,14 +342,24 @@ export function AnalyticsView() {
       {/* Day-End Cash Book */}
       <section className="gb-card overflow-hidden">
         <div
-          className="flex flex-wrap items-center justify-between gap-3 p-4"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           style={{ borderBottom: '1px solid var(--border)' }}
         >
-          <div>
-            <h2 className="text-sm font-semibold">Day-End Cash Book</h2>
-            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-              Itemized counter receipts for daily Cash vs. UPI tallying.
-            </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-[13px] font-semibold">Day-End Cash Book</h2>
+            {cashbook && Object.keys(cashbook.totals_by_mode || {}).length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {Object.entries(cashbook.totals_by_mode).map(([m, amt]) => (
+                  <span
+                    key={m}
+                    className="rounded px-2 py-0.5 tabular"
+                    style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)', color: 'var(--fg-secondary)' }}
+                  >
+                    <strong className="uppercase">{m}</strong> {formatMoney(Number(amt), org.currency_symbol)}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -370,47 +384,36 @@ export function AnalyticsView() {
               align="right"
               value={cashDate}
               onChange={setCashDate}
-              className="w-[144px]"
+              className="w-[138px]"
               ariaLabel="Cash book date"
             />
           </div>
         </div>
 
-        {cashbook && Object.keys(cashbook.totals_by_mode || {}).length > 0 && (
-          <div className="flex flex-wrap gap-2.5 px-4 py-3 text-xs" style={{ backgroundColor: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
-            {Object.entries(cashbook.totals_by_mode).map(([m, amt]) => (
-              <span key={m} className="rounded-md px-2.5 py-1 font-medium" style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-                <strong className="uppercase">{m}:</strong>{' '}
-                <span className="tabular font-semibold">{formatMoney(Number(amt), org.currency_symbol)}</span>
-              </span>
-            ))}
-          </div>
-        )}
-
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+          <table className="w-full text-left text-[13px] border-collapse">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--fg-muted)' }}>
-                <th className="px-4 py-2.5 font-medium">Invoice</th>
-                <th className="px-4 py-2.5 font-medium">Customer</th>
-                <th className="px-4 py-2.5 font-medium">Mode &amp; Type</th>
-                <th className="px-4 py-2.5 font-medium">Collected By</th>
-                <th className="px-4 py-2.5 text-right font-medium">Amount</th>
+              <tr className="text-[11px] uppercase tracking-wider" style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
+                <th className="px-4 py-2 font-medium">Invoice</th>
+                <th className="px-4 py-2 font-medium">Customer</th>
+                <th className="px-4 py-2 font-medium">Mode &amp; Type</th>
+                <th className="px-4 py-2 font-medium">Collected By</th>
+                <th className="px-4 py-2 text-right font-medium">Amount</th>
               </tr>
             </thead>
             <tbody>
               {!cashbook || cashbook.entries.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
+                  <td colSpan={5} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
                     No payments recorded on {cashDate}.
                   </td>
                 </tr>
               ) : (
                 cashbook.entries.map((e) => (
                   <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td className="px-4 py-2.5 tabular font-semibold" style={{ color: 'var(--accent)' }}>{e.invoice_no}</td>
+                    <td className="px-4 py-2.5 tabular font-semibold">{e.invoice_no}</td>
                     <td className="px-4 py-2.5">{e.customer_name}</td>
-                    <td className="px-4 py-2.5 text-xs uppercase">
+                    <td className="px-4 py-2.5 text-xs uppercase" style={{ color: 'var(--fg-secondary)' }}>
                       {e.payment_mode} · {e.payment_type}
                       {e.reference_no ? (
                         <span className="ml-1.5 tabular" style={{ color: 'var(--fg-muted)' }}>
@@ -418,8 +421,8 @@ export function AnalyticsView() {
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-4 py-2.5 text-xs" style={{ color: 'var(--fg-secondary)' }}>{e.received_by_name}</td>
-                    <td className="px-4 py-2.5 text-right tabular font-semibold">
+                    <td className="px-4 py-2.5 text-xs" style={{ color: 'var(--fg-muted)' }}>{e.received_by_name}</td>
+                    <td className="px-4 py-2.5 text-right tabular font-medium">
                       {formatMoney(e.amount, org.currency_symbol)}
                     </td>
                   </tr>
