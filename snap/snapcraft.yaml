@@ -1,0 +1,69 @@
+name: glyphbill
+title: GlyphBill
+base: core22
+adopt-info: launcher
+summary: White-label billing, tailoring orders, vector PDF invoices, UPI QR & cash book
+description: |
+  GlyphBill is a fast, white-label billing and order management application for tailoring studios, boutiques, retail counters, and service businesses — with seamless Desktop and Android cloud sync.
+
+  Every business sets up its own isolated workspace with custom logo, brand color, shop details, and team logins:
+  - White-Label Identity: Customize your shop logo, name, tagline, GSTIN, UPI ID, invoice footer, and enabled modules
+  - Role-Based Team Access: Create Admin and Staff accounts inside Settings with configurable staff discount caps and strict per-business isolation
+  - Fast Invoicing & Payments: Record bills with advance, partial, or full payments across Cash, UPI, Card, and Bank
+  - Tailoring & Workshop Workflow: 24 customizable measurements, family fit profiles, per-piece add-on charges, urgent priority tags, and one-click stage tracking
+  - Vector PDF & Printing: Crisp A4 vector PDF invoices with dynamic UPI QR codes, 80mm thermal receipts, and price-free workshop cutting job slips with scannable Order QR codes
+  - Analytics & Day-End Cash Book: Admin revenue breakdown by payment mode, Excel export, and JSON backups
+
+license: MIT
+website: https://github.com/sriranjit/glyphbill
+source-code: https://github.com/sriranjit/glyphbill
+issues: https://github.com/sriranjit/glyphbill/issues
+icon: snap/gui/icon.png
+grade: stable
+confinement: strict
+compression: lzo
+
+architectures:
+  - build-on: amd64
+
+apps:
+  glyphbill:
+    command: bin/glyphbill-launch
+    desktop: usr/share/applications/glyphbill.desktop
+    extensions: [gnome]
+    plugs:
+      - home
+      - removable-media
+      - network
+      - network-bind
+      - browser-support
+
+parts:
+  glyphbill:
+    plugin: dump
+    source: desktop/dist/linux-unpacked
+    organize:
+      '*': opt/glyphbill/
+    stage-packages:
+      - libnss3
+      - libnspr4
+      - libasound2
+      - libxss1
+      - libgbm1
+      - libxtst6
+    prime:
+      - -opt/glyphbill/chrome-sandbox
+
+  launcher:
+    plugin: nil
+    after: [glyphbill]
+    override-build: |
+      VER="$(python3 -c "import json; print(json.load(open('$CRAFT_PROJECT_DIR/desktop/package.json'))['version'])")"
+      craftctl set version="$VER"
+      mkdir -p "$CRAFT_PART_INSTALL/bin"
+      mkdir -p "$CRAFT_PART_INSTALL/usr/share/applications"
+      mkdir -p "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps"
+      cp "$CRAFT_PROJECT_DIR/snap/local/glyphbill-launch" "$CRAFT_PART_INSTALL/bin/glyphbill-launch"
+      chmod +x "$CRAFT_PART_INSTALL/bin/glyphbill-launch"
+      cp "$CRAFT_PROJECT_DIR/snap/glyphbill.desktop" "$CRAFT_PART_INSTALL/usr/share/applications/glyphbill.desktop"
+      cp "$CRAFT_PROJECT_DIR/desktop/build/icon.png" "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/glyphbill.png"

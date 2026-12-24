@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const PKG = require('./package.json');
@@ -28,13 +28,22 @@ function atomicWriteFileSync(targetPath, data) {
 }
 
 function createWindow() {
-  const iconPath = path.join(__dirname, 'build', 'icon.png');
+  const winIconIco = path.join(__dirname, 'build', 'icon.ico');
+  const winIconPng = path.join(__dirname, 'build', 'icon.png');
+  const iconPath = process.platform === 'win32' && fs.existsSync(winIconIco) ? winIconIco : winIconPng;
+
+  // Hide default Electron File/Edit/View/Window/Help menu bar (matches GlyphBook)
+  if (process.platform !== 'darwin') {
+    try { Menu.setApplicationMenu(null); } catch {}
+  }
+
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 860,
     minWidth: 960,
     minHeight: 640,
     title: 'GlyphBill',
+    autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#0c0e14',
     webPreferences: {
@@ -44,6 +53,10 @@ function createWindow() {
       sandbox: true
     }
   });
+
+  if (process.platform !== 'darwin') {
+    try { mainWindow.setMenuBarVisibility(false); } catch {}
+  }
 
   // Never sideload hot-patches inside Microsoft Store (.appx / MSIX) builds
   const isStoreBuild = Boolean(process.windowsStore);
