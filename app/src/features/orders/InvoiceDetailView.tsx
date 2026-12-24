@@ -501,17 +501,17 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                           className="flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium cursor-pointer transition-colors"
                           style={{
                             backgroundColor: isCurrent
-                              ? 'var(--accent)'
+                              ? 'var(--accent-solid)'
                               : isPassed
                                 ? 'var(--success-soft)'
                                 : 'var(--bg-subtle)',
                             borderColor: isCurrent
-                              ? 'var(--accent)'
+                              ? 'var(--accent-solid)'
                               : isPassed
                                 ? 'var(--success)'
                                 : 'var(--border)',
                             color: isCurrent
-                              ? 'var(--accent-fg)'
+                              ? '#ffffff'
                               : isPassed
                                 ? 'var(--success)'
                                 : 'var(--fg-secondary)',
@@ -819,7 +819,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                     style={
                       paymentAction === 'refund'
                         ? { backgroundColor: 'var(--danger)', color: '#fff' }
-                        : { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                        : { backgroundColor: 'var(--accent-solid)', color: '#fff' }
                     }
                   >
                     {paymentAction === 'refund' ? <RotateCcw size={14} /> : <CheckCircle2 size={15} />}

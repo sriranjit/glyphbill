@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PlusCircle,
-  ReceiptText,
   Search,
   Settings,
   Sun,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAppStore, type NavSection } from '../core/store';
 import { CommandPalette } from './CommandPalette';
+import { GlyphBillLogo } from './GlyphBillLogo';
 
 interface NavItem {
   id: NavSection;
@@ -122,9 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 style={{ backgroundColor: '#ffffff', border: '1px solid var(--border)' }}
               />
             ) : (
-              <div className="gb-brand-emblem">
-                <ReceiptText size={15} />
-              </div>
+              <GlyphBillLogo size={32} />
             )}
             {sidebarOpen && (
               <div className="min-w-0 flex-1">
@@ -275,9 +273,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="h-7 w-7 rounded-md object-contain bg-white p-0.5"
                   />
                 ) : (
-                  <div className="gb-brand-emblem h-7 w-7">
-                    <ReceiptText size={13} />
-                  </div>
+                  <GlyphBillLogo size={28} />
                 )}
               </div>
 

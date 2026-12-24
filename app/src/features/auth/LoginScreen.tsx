@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, KeyRound, Moon, ReceiptText, Sun } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Moon, Sun } from 'lucide-react';
+import { GlyphBillLogo } from '../../components/GlyphBillLogo';
 import { isSupabaseConfigured } from '../../core/connection';
 import { useAppStore } from '../../core/store';
 import { validateEmail } from '../../core/validation';
@@ -47,9 +48,7 @@ export function LoginScreen() {
         style={{ backgroundColor: 'var(--bg-toolbar)', borderBottom: '1px solid var(--border)' }}
       >
         <div className="flex items-center gap-2.5">
-          <div className="gb-brand-emblem">
-            <ReceiptText size={14} />
-          </div>
+          <GlyphBillLogo size={28} />
           <span className="text-[14px] font-semibold tracking-tight">GlyphBill</span>
         </div>
 
@@ -68,16 +67,7 @@ export function LoginScreen() {
       <main className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-5">
           <div className="flex flex-col items-center text-center space-y-2.5">
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-2xl"
-              style={{
-                background: 'linear-gradient(135deg, #6c5ce7 0%, #8b7bff 52%, #a78bfa 100%)',
-                color: '#ffffff',
-                boxShadow: '0 6px 20px var(--accent-ring)',
-              }}
-            >
-              <ReceiptText size={22} />
-            </div>
+            <GlyphBillLogo size={52} />
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Sign in to GlyphBill</h1>
               <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>

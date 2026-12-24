@@ -365,8 +365,8 @@ export function CommandPalette() {
                         <div
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
                           style={{
-                            backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
-                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            backgroundColor: active ? 'var(--accent-solid)' : 'var(--bg-subtle)',
+                            borderColor: active ? 'var(--accent-solid)' : 'var(--border)',
                             color: active ? '#ffffff' : 'var(--fg-secondary)',
                           }}
                         >

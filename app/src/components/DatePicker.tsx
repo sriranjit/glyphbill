@@ -249,7 +249,7 @@ export function DatePicker({
                   className="flex h-8 w-full items-center justify-center rounded-lg text-xs tabular border-0 cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   style={{
                     backgroundColor: selected
-                      ? 'var(--accent)'
+                      ? 'var(--accent-solid)'
                       : isToday
                         ? 'var(--accent-soft)'
                         : 'transparent',
