@@ -138,7 +138,7 @@ export function StaffManagementPanel() {
         <h2 className="text-sm font-semibold">Team &amp; User Accounts</h2>
       </div>
       <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-        Create Admin (full shop access) or Staff (billing, customers &amp; workshop status only) logins for your team.
+        Create Admin accounts with full access or Staff logins for counter billing and workshop updates.
       </p>
 
       {msg && (
@@ -189,7 +189,7 @@ export function StaffManagementPanel() {
                       type="button"
                       onClick={() => enterLocalWorkspace({ orgId: u.org_id, userId: u.id })}
                       className="gb-btn gb-btn-secondary py-1 px-2 text-[11px]"
-                      title="Switch session to test this user's permissions"
+                      title="Switch session to test this user"
                     >
                       <ArrowRightLeft size={12} />
                       Switch
@@ -213,7 +213,7 @@ export function StaffManagementPanel() {
                     onClick={() => void handleToggle(u)}
                     title={
                       isCurrent
-                        ? 'You cannot disable your own account'
+                        ? 'Cannot disable your own account'
                         : isLastActiveAdmin
                           ? 'At least one active Admin is required'
                           : u.is_active
@@ -237,7 +237,7 @@ export function StaffManagementPanel() {
                         setResetPass(e.target.value);
                         setResetErr(null);
                       }}
-                      placeholder="New password (6+ chars)"
+                      placeholder="New password, min 6 chars"
                       className={`gb-input py-1 text-xs ${resetErr ? 'gb-input-error' : ''}`}
                     />
                     <button
@@ -281,7 +281,7 @@ export function StaffManagementPanel() {
                 setEmail(e.target.value);
                 clearErr('email');
               }}
-              placeholder="user@shop.com *"
+              placeholder="Email Address *"
               className={`gb-input text-xs ${formErrors.email ? 'gb-input-error' : ''}`}
             />
             {formErrors.email && <p className="gb-field-error">{formErrors.email}</p>}
@@ -295,7 +295,7 @@ export function StaffManagementPanel() {
                 setPassword(e.target.value);
                 clearErr('password');
               }}
-              placeholder="Password (6+ chars) *"
+              placeholder="Password, min 6 chars *"
               className={`gb-input text-xs ${formErrors.password ? 'gb-input-error' : ''}`}
             />
             {formErrors.password && <p className="gb-field-error">{formErrors.password}</p>}
@@ -307,8 +307,8 @@ export function StaffManagementPanel() {
               onChange={(e) => setRole(e.target.value as 'staff' | 'admin')}
               className="gb-input text-xs"
             >
-              <option value="staff">Staff (Counter / Tailor)</option>
-              <option value="admin">Admin (Full Access)</option>
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
             </select>
             <button type="submit" disabled={busy} className="gb-btn gb-btn-primary shrink-0 text-xs">
               <UserPlus size={14} />

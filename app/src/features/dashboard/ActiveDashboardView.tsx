@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { findInvoiceByOrderNo, flushOfflineQueue, listInvoices } from '../../core/dataService';
+import { localIsoDate } from '../../core/dateUtils';
 import { formatMoney } from '../../core/numberToWords';
 import { useAppStore } from '../../core/store';
 import type { Invoice, WorkStatus } from '../../types/database';
@@ -55,7 +56,7 @@ export function ActiveDashboardView() {
     void load();
   }, [load]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localIsoDate();
 
   const isOverdue = (inv: Invoice) =>
     (inv.items || []).some(
@@ -126,7 +127,7 @@ export function ActiveDashboardView() {
     setSyncing(true);
     const res = await flushOfflineQueue();
     setSyncing(false);
-    setNotice(`Synced ${res.synced} queued change(s).${res.failed ? ` ${res.failed} still pending.` : ''}`);
+    setNotice(`Synced ${res.synced} queued update.${res.failed ? ` ${res.failed} still pending.` : ''}`);
     await load();
   };
 
@@ -137,9 +138,9 @@ export function ActiveDashboardView() {
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Active Bills &amp; Orders</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Active Orders &amp; Bills</h1>
           <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            {invoices.length} active · Pending collection:{' '}
+            {invoices.length} active · Pending collection{' '}
             <strong className="tabular" style={{ color: 'var(--fg-primary)' }}>
               {formatMoney(counts.pendingBalance, org.currency_symbol)}
             </strong>
@@ -152,7 +153,7 @@ export function ActiveDashboardView() {
             Refresh
           </button>
           <button type="button" onClick={() => setActiveNav('new_bill')} className="gb-btn gb-btn-primary">
-            <PlusCircle size={16} />
+            <PlusCircle size={15} />
             {org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}
           </button>
         </div>
@@ -164,7 +165,7 @@ export function ActiveDashboardView() {
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
           style={{ backgroundColor: 'var(--warning-soft)', borderColor: 'var(--warning)', color: 'var(--warning)' }}
         >
-          <span>{pendingSyncCount} offline update(s) queued to sync with Supabase.</span>
+          <span>{pendingSyncCount} offline changes queued to sync.</span>
           <button type="button" disabled={syncing} onClick={() => void handleSyncNow()} className="gb-btn gb-btn-secondary py-1 px-3 text-xs">
             {syncing ? 'Syncing…' : 'Sync Now'}
           </button>
@@ -173,34 +174,33 @@ export function ActiveDashboardView() {
 
       {notice && (
         <div
-          className="rounded-lg px-4 py-2.5 text-sm"
+          className="rounded-lg px-4 py-2.5 text-xs font-medium"
           style={{ backgroundColor: 'var(--info-soft)', color: 'var(--info)' }}
         >
           {notice}
         </div>
       )}
 
-      {/* Search + Order QR / Barcode Jump + Filter Tabs */}
+      {/* Search + Order QR Jump + Clean Counter Filter Pills */}
       <div className="gb-card p-4 space-y-3.5">
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-8">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+          <div className="gb-field-box md:col-span-8">
+            <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter by customer name, phone, invoice #, or order # (e.g., BL-101)…"
-              className="gb-input pl-9"
+              placeholder="Filter by customer name, mobile, invoice, or order number…"
             />
           </div>
 
           <form onSubmit={handleQuickJump} className="flex gap-2 md:col-span-4">
-            <div className="relative flex-1">
-              <QrCode size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+            <div className="gb-field-box flex-1">
+              <QrCode size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
               <input
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
                 placeholder="Scan or type Order #"
-                className="gb-input pl-9 tabular text-xs"
+                className="tabular"
               />
             </div>
             <button type="submit" className="gb-btn gb-btn-secondary px-3 text-xs shrink-0">
@@ -212,13 +212,13 @@ export function ActiveDashboardView() {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['all', `All Active (${invoices.length})`, 'neutral'],
-              ['overdue', `Overdue (${counts.overdue})`, counts.overdue > 0 ? 'danger' : 'neutral'],
-              ['today', `Due Today (${counts.dueToday})`, counts.dueToday > 0 ? 'warning' : 'neutral'],
-              ['ready', `Ready for Pickup (${counts.ready})`, counts.ready > 0 ? 'success' : 'neutral'],
-              ['unpaid', `Balance Due (${counts.unpaid})`, 'neutral'],
+              ['all', 'All Active', invoices.length, 'neutral'],
+              ['overdue', 'Overdue', counts.overdue, counts.overdue > 0 ? 'danger' : 'neutral'],
+              ['today', 'Due Today', counts.dueToday, counts.dueToday > 0 ? 'warning' : 'neutral'],
+              ['ready', 'Ready for Pickup', counts.ready, counts.ready > 0 ? 'success' : 'neutral'],
+              ['unpaid', 'Balance Due', counts.unpaid, 'neutral'],
             ] as const
-          ).map(([id, label, tone]) => {
+          ).map(([id, label, count, tone]) => {
             const active = tab === id;
             const toneColor =
               tone === 'danger'
@@ -233,14 +233,15 @@ export function ActiveDashboardView() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className="rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                   borderColor: active ? 'var(--accent)' : 'var(--border)',
                   color: active ? 'var(--accent)' : toneColor,
                 }}
               >
-                {label}
+                <span>{label}</span>
+                <span className="gb-count-pill">{count}</span>
               </button>
             );
           })}
@@ -260,7 +261,7 @@ export function ActiveDashboardView() {
             {invoices.length === 0 ? 'No active orders or open bills yet.' : 'No orders match the current filter.'}
           </p>
           <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Create your first bill to track tailoring stages, print A4/thermal receipts with UPI QR, and collect partial payments.
+            Create a bill to track order stages, print receipts with UPI QR, and record payments.
           </p>
           {invoices.length === 0 && (
             <button type="button" onClick={() => setActiveNav('new_bill')} className="gb-btn gb-btn-primary text-xs">
@@ -324,7 +325,7 @@ export function ActiveDashboardView() {
                             </span>
                           )}
                           <span style={{ color: 'var(--fg-secondary)' }}>
-                            {item.item_name} ×{item.quantity}
+                            {item.item_name} × {item.quantity}
                           </span>
                           <span
                             className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
@@ -359,7 +360,7 @@ export function ActiveDashboardView() {
                       </span>
                     ) : (
                       <div className="text-xs tabular font-medium" style={{ color: 'var(--warning)' }}>
-                        Due: {formatMoney(inv.balance_due, org.currency_symbol)}
+                        Due {formatMoney(inv.balance_due, org.currency_symbol)}
                       </div>
                     )}
                     {inv.due_date && (

@@ -27,8 +27,8 @@ export function validatePersonName(name: string, fieldLabel = 'Name'): string | 
   if (v.length < 2) return `${fieldLabel} must be at least 2 characters.`;
   if (v.length > 80) return `${fieldLabel} must be under 80 characters.`;
   if (!/[A-Za-z]/.test(v)) return `${fieldLabel} must contain letters.`;
-  if (!/^[A-Za-z][A-Za-z\s.'-]*$/.test(v)) {
-    return `${fieldLabel} can only contain letters, spaces, dots, hyphens, or apostrophes.`;
+  if (!/^[A-Za-z][A-Za-z0-9\s.'-]*$/.test(v)) {
+    return `${fieldLabel} contains unsupported characters.`;
   }
   return null;
 }
@@ -38,10 +38,9 @@ export function validateMobile(mobile: string, required = false): string | null 
   if (!digits) {
     return required ? '10-digit mobile number is required.' : null;
   }
-  // Support 10-digit Indian mobile numbers (or 12 digits prefixed with 91)
   const normalized = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
   if (normalized.length !== 10) return 'Mobile number must be exactly 10 digits.';
-  if (!/^[6-9]\d{9}$/.test(normalized)) return 'Enter a valid 10-digit Indian mobile number (starts with 6–9).';
+  if (!/^[6-9]\d{9}$/.test(normalized)) return 'Enter a valid 10-digit mobile number starting with 6–9.';
   if (/^(\d)\1{9}$/.test(normalized)) return 'Mobile number cannot be all identical digits.';
   return null;
 }
@@ -49,7 +48,7 @@ export function validateMobile(mobile: string, required = false): string | null 
 export function validateEmail(email: string, required = false): string | null {
   const v = email.trim();
   if (!v) return required ? 'Email address is required.' : null;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Enter a valid email address (e.g. name@domain.com).';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Enter a valid email address.';
   return null;
 }
 
@@ -64,7 +63,7 @@ export function validateUpiId(upi: string): string | null {
   const v = upi.trim();
   if (!v) return null;
   if (!/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/.test(v)) {
-    return 'Enter a valid UPI ID (e.g. shopname@okaxis or 8072147037@upi).';
+    return 'Enter a valid UPI ID such as name@upi.';
   }
   return null;
 }
@@ -73,7 +72,7 @@ export function validateGstin(gstin: string): string | null {
   const v = gstin.trim().toUpperCase();
   if (!v) return null;
   if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v)) {
-    return 'Enter a valid 15-character GSTIN (e.g. 33ABCDE1234F1Z5).';
+    return 'Enter a valid 15-character GSTIN.';
   }
   return null;
 }
@@ -98,9 +97,8 @@ export function validateQuantity(qty: number, wholeOnly = false): string | null 
 export function validateMeasurementValue(raw: string): string | null {
   const v = raw.trim();
   if (!v) return null;
-  // Allow numbers like 14, 14.5, 14.25, or tailoring fractions like "14 1/2" or "14.5"
   if (!/^\d{1,3}(\.\d{1,2})?(\s+\d\/\d)?$/.test(v)) {
-    return 'Use numeric inches (e.g. 14, 14.5, or 14 1/2).';
+    return 'Use numeric inches such as 14, 14.5, or 14 1/2.';
   }
   const lead = parseFloat(v);
   if (lead <= 0 || lead > 120) return 'Measurement must be between 0.5 and 120.';
@@ -110,7 +108,7 @@ export function validateMeasurementValue(raw: string): string | null {
 export function validatePrefix(prefix: string): string | null {
   const v = prefix.trim().toUpperCase();
   if (!v) return null;
-  if (!/^[A-Z0-9]{1,6}$/.test(v)) return 'Prefix must be 1–6 uppercase letters or digits (e.g. BL, CH).';
+  if (!/^[A-Z0-9]{1,6}$/.test(v)) return 'Prefix must be 1–6 uppercase letters or digits.';
   return null;
 }
 
@@ -142,7 +140,7 @@ export function validatePercent(val: number, max = 100, label = 'Percentage'): s
 
 export function validateDateRange(fromDate: string, toDate: string): string | null {
   if (fromDate && toDate && fromDate > toDate) {
-    return '"From" date cannot be later than "To" date.';
+    return 'Start date cannot be later than end date.';
   }
   return null;
 }

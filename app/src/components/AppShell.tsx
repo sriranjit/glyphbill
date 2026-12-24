@@ -7,7 +7,8 @@ import {
   Menu,
   Moon,
   Package,
-  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlusCircle,
   ReceiptText,
   Search,
@@ -96,110 +97,128 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden" style={{ backgroundColor: 'var(--bg-canvas)' }}>
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Clean Billing Left Sidebar (Desktop — No Duplicate Top Tabs!) */}
-        {sidebarOpen && (
-          <aside
-            className="hidden md:flex w-[240px] shrink-0 flex-col overflow-hidden"
-            style={{
-              backgroundColor: 'var(--bg-sidebar)',
-              borderRight: '1px solid var(--border)',
-            }}
+        {/* Desktop Collapsible Sidebar (Full 240px <-> Compact 64px Icon Rail) */}
+        <aside
+          className={`hidden md:flex shrink-0 flex-col overflow-hidden transition-[width] duration-150 ${
+            sidebarOpen ? 'w-[240px]' : 'w-[64px]'
+          }`}
+          style={{
+            backgroundColor: 'var(--bg-sidebar)',
+            borderRight: '1px solid var(--border)',
+          }}
+        >
+          {/* Business Identity Header */}
+          <div
+            className={`flex items-center h-[56px] shrink-0 ${
+              sidebarOpen ? 'gap-3 px-4' : 'justify-center px-2'
+            }`}
+            style={{ borderBottom: '1px solid var(--border)' }}
           >
-            {/* Business Identity Header */}
-            <div
-              className="flex items-center gap-3 px-4 h-[56px] shrink-0"
-              style={{ borderBottom: '1px solid var(--border)' }}
-            >
-              {org.logo_url ? (
-                <img
-                  src={org.logo_url}
-                  alt={org.name}
-                  className="h-9 w-9 shrink-0 rounded-lg object-contain p-0.5"
-                  style={{ backgroundColor: '#ffffff', border: '1px solid var(--border)' }}
-                />
-              ) : (
-                <div className="gb-brand-emblem">
-                  <ReceiptText size={15} />
-                </div>
-              )}
+            {org.logo_url ? (
+              <img
+                src={org.logo_url}
+                alt={org.name}
+                className="h-8 w-8 shrink-0 rounded-lg object-contain p-0.5"
+                style={{ backgroundColor: '#ffffff', border: '1px solid var(--border)' }}
+              />
+            ) : (
+              <div className="gb-brand-emblem">
+                <ReceiptText size={15} />
+              </div>
+            )}
+            {sidebarOpen && (
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13.5px] font-semibold leading-tight">{org.name}</div>
                 <div className="truncate text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                   {org.tagline || 'Billing Workspace'}
                 </div>
               </div>
-            </div>
+            )}
+          </div>
 
-            {/* Primary Action Button */}
-            <div className="p-3 pb-2">
-              <button
-                type="button"
-                onClick={() => navigate('new_bill')}
-                className="gb-btn gb-btn-primary w-full justify-center"
-                style={{ minHeight: 36 }}
-              >
-                <PlusCircle size={15} />
+          {/* Primary Action Button */}
+          <div className={sidebarOpen ? 'p-3 pb-2' : 'p-2.5 pb-1.5 flex justify-center'}>
+            <button
+              type="button"
+              onClick={() => navigate('new_bill')}
+              title={org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}
+              className={`gb-btn gb-btn-primary ${sidebarOpen ? 'w-full justify-center' : 'w-10 h-10 p-0'}`}
+            >
+              <PlusCircle size={16} />
+              {sidebarOpen && (
                 <span>{org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}</span>
-              </button>
+              )}
+            </button>
+          </div>
+
+          {/* Navigation Groups */}
+          <nav className="flex-1 overflow-y-auto px-2 py-1.5 space-y-4" aria-label="Main navigation">
+            <div className="space-y-0.5">
+              {opsItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeNav === item.id && selectedInvoiceId === null;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={!sidebarOpen ? item.label : undefined}
+                    onClick={() => navigate(item.id)}
+                    className={`flex w-full items-center rounded-lg text-[13px] font-medium cursor-pointer border-0 transition-colors ${
+                      sidebarOpen ? 'gap-2.5 px-3 py-2' : 'justify-center h-10 p-0'
+                    }`}
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                      color: active ? 'var(--accent)' : 'var(--fg-secondary)',
+                    }}
+                  >
+                    <Icon size={16} className="shrink-0" />
+                    {sidebarOpen && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Navigation Groups */}
-            <nav className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-5" aria-label="Main navigation">
-              <div className="space-y-0.5">
-                {opsItems.map((item) => {
+            {adminItems.length > 0 && (
+              <div className="space-y-0.5 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                {sidebarOpen && (
+                  <div className="px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
+                    Administration
+                  </div>
+                )}
+                {adminItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeNav === item.id && selectedInvoiceId === null;
                   return (
                     <button
                       key={item.id}
                       type="button"
+                      title={!sidebarOpen ? item.label : undefined}
                       onClick={() => navigate(item.id)}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium cursor-pointer border-0 transition-colors"
+                      className={`flex w-full items-center rounded-lg text-[13px] font-medium cursor-pointer border-0 transition-colors ${
+                        sidebarOpen ? 'gap-2.5 px-3 py-2' : 'justify-center h-10 p-0'
+                      }`}
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
                         color: active ? 'var(--accent)' : 'var(--fg-secondary)',
                       }}
                     >
                       <Icon size={16} className="shrink-0" />
-                      <span className="truncate">{item.label}</span>
+                      {sidebarOpen && <span className="truncate">{item.label}</span>}
                     </button>
                   );
                 })}
               </div>
+            )}
+          </nav>
 
-              {adminItems.length > 0 && (
-                <div className="space-y-0.5 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-                  <div className="px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
-                    Administration
-                  </div>
-                  {adminItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = activeNav === item.id && selectedInvoiceId === null;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => navigate(item.id)}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium cursor-pointer border-0 transition-colors"
-                        style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                          color: active ? 'var(--accent)' : 'var(--fg-secondary)',
-                        }}
-                      >
-                        <Icon size={16} className="shrink-0" />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </nav>
-
-            {/* User Profile Card */}
-            <div
-              className="flex items-center justify-between gap-2 px-3.5 py-3 shrink-0"
-              style={{ borderTop: '1px solid var(--border)', backgroundColor: 'var(--bg-chrome)' }}
-            >
+          {/* User Profile Card */}
+          <div
+            className={`flex items-center shrink-0 ${
+              sidebarOpen ? 'justify-between gap-2 px-3.5 py-3' : 'justify-center py-2.5'
+            }`}
+            style={{ borderTop: '1px solid var(--border)', backgroundColor: 'var(--bg-chrome)' }}
+          >
+            {sidebarOpen && (
               <div className="min-w-0">
                 <div className="truncate text-xs font-semibold">{profile.full_name}</div>
                 <div className="flex items-center gap-1.5 mt-0.5">
@@ -214,18 +233,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="gb-icon-btn"
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut size={15} />
-              </button>
-            </div>
-          </aside>
-        )}
+            )}
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="gb-icon-btn"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
+        </aside>
 
         {/* Right Main Column: Clean Top Bar + Scrollable Canvas */}
         <div className="flex flex-1 flex-col min-w-0">
@@ -241,10 +260,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={toggleSidebar}
                 className="gb-icon-btn hidden md:inline-flex"
-                title="Toggle Sidebar (Ctrl+\)"
-                aria-label="Toggle sidebar"
+                title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+                aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
               >
-                <PanelLeft size={16} />
+                {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
               </button>
 
               {/* Mobile Shop Logo */}
@@ -266,14 +285,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {/* Single Quick Jump control (pill on >= sm, compact icon on mobile) */}
               <button
                 type="button"
                 onClick={() => setCommandPaletteOpen(true)}
                 className="gb-cmd-trigger hidden sm:inline-flex min-w-[210px]"
-                title="Quick Search & Actions (Ctrl+K)"
+                title="Quick Jump"
               >
                 <span className="flex items-center gap-2">
-                  <Search size={13} />
+                  <Search size={14} />
                   <span>Quick jump…</span>
                 </span>
                 <kbd>Ctrl+K</kbd>
@@ -283,7 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setCommandPaletteOpen(true)}
                 className="gb-icon-btn sm:hidden"
-                aria-label="Search"
+                aria-label="Quick jump"
               >
                 <Search size={16} />
               </button>
@@ -298,11 +318,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               </button>
 
+              {/* Mobile Navigation Drawer Trigger (Strictly Hidden on Desktop) */}
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
                 className="gb-icon-btn md:hidden"
-                aria-label="Open menu"
+                aria-label="Open navigation menu"
               >
                 <Menu size={17} />
               </button>
@@ -318,10 +339,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Desktop Compact Status Bar */}
       <footer className="gb-statusbar hidden md:flex">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <span className="font-medium" style={{ color: 'var(--fg-secondary)' }}>{org.name}</span>
           <span>·</span>
-          <span>{profile.full_name} ({isAdmin ? 'Admin' : 'Staff'})</span>
+          <span>{profile.full_name}</span>
+          <span>·</span>
+          <span>{isAdmin ? 'Admin' : 'Staff'}</span>
         </div>
         <div className="flex items-center gap-3 tabular">
           <span className="inline-flex items-center gap-1.5">
@@ -395,12 +418,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {profile.full_name} · {isAdmin ? 'Admin' : 'Staff'}
                 </div>
               </div>
-              <button type="button" onClick={() => setMobileDrawerOpen(false)} className="gb-icon-btn">
+              <button type="button" onClick={() => setMobileDrawerOpen(false)} className="gb-icon-btn" aria-label="Close menu">
                 <X size={16} />
               </button>
             </div>
 
-            <div className="flex-1 space-y-1">
+            <button
+              type="button"
+              onClick={() => navigate('new_bill')}
+              className="gb-btn gb-btn-primary w-full justify-center"
+            >
+              <PlusCircle size={15} />
+              {org.enabled_modules.tailoring ? 'New Order / Bill' : 'New Bill'}
+            </button>
+
+            <div className="flex-1 space-y-1 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeNav === item.id;

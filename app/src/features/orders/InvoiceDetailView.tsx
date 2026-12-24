@@ -13,6 +13,7 @@ import {
   Save,
   Scissors,
 } from 'lucide-react';
+import { NumericInput } from '../../components/NumericInput';
 import {
   cancelInvoice,
   getInvoiceDetail,
@@ -23,7 +24,7 @@ import {
 import { formatMoney } from '../../core/numberToWords';
 import { DEFAULT_TAILORING_ADDONS, DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
-import { blockInvalidNumberKeys, validateMoney } from '../../core/validation';
+import { validateMoney } from '../../core/validation';
 import type {
   AddonSelection,
   Invoice,
@@ -54,12 +55,12 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
 
   // Payment / Refund form
   const [paymentAction, setPaymentAction] = useState<'collect' | 'refund'>('collect');
-  const [payAmt, setPayAmt] = useState('');
+  const [payAmt, setPayAmt] = useState<number>(0);
   const [payErr, setPayErr] = useState<string | null>(null);
   const [payMode, setPayMode] = useState<PaymentMode>('upi');
   const [payRef, setPayRef] = useState('');
 
-  // Inline Cancel confirmation (Admin only)
+  // Inline Cancel confirmation
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   // Editable item add-ons drawer state
@@ -78,9 +79,9 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
       setInvoice(data);
       if (data && data.balance_due > 0 && data.status !== 'cancelled') {
         setPaymentAction('collect');
-        setPayAmt(String(data.balance_due));
+        setPayAmt(data.balance_due);
       } else {
-        setPayAmt('');
+        setPayAmt(0);
       }
     } catch (err) {
       setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to load invoice' });
@@ -138,19 +139,18 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     if (!invoice) return;
     setPayErr(null);
 
-    const amt = parseFloat(payAmt);
     const maxLimit = paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due;
-    const baseErr = validateMoney(amt, {
+    const baseErr = validateMoney(payAmt, {
       min: 0.01,
       max: maxLimit,
       label: paymentAction === 'refund' ? 'Refund amount' : 'Payment amount',
     });
     if (baseErr) {
       setPayErr(
-        amt > maxLimit
+        payAmt > maxLimit
           ? paymentAction === 'refund'
-            ? `Refund cannot exceed total paid (${formatMoney(invoice.paid_amount, org.currency_symbol)}).`
-            : `Amount cannot exceed remaining balance due (${formatMoney(invoice.balance_due, org.currency_symbol)}).`
+            ? `Refund cannot exceed total paid of ${formatMoney(invoice.paid_amount, org.currency_symbol)}.`
+            : `Amount cannot exceed balance due of ${formatMoney(invoice.balance_due, org.currency_symbol)}.`
           : baseErr,
       );
       return;
@@ -161,29 +161,25 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     try {
       const updated = await recordPayment({
         invoice_id: invoice.id,
-        amount: Number(amt.toFixed(2)),
+        amount: Number(payAmt.toFixed(2)),
         payment_mode: payMode,
         payment_type:
           paymentAction === 'refund'
             ? 'refund'
-            : amt >= invoice.balance_due - 0.01
+            : payAmt >= invoice.balance_due - 0.01
               ? 'final'
               : 'partial',
         reference_no: payRef.trim(),
       });
       setInvoice(updated);
-      setPayAmt(
-        paymentAction === 'collect' && updated.balance_due > 0
-          ? String(updated.balance_due)
-          : '',
-      );
+      setPayAmt(paymentAction === 'collect' && updated.balance_due > 0 ? updated.balance_due : 0);
       setPayRef('');
       setFeedback({
         kind: 'ok',
         text:
           paymentAction === 'refund'
-            ? `Issued refund of ${formatMoney(amt, org.currency_symbol)} via ${payMode.toUpperCase()}.`
-            : `Recorded ${formatMoney(amt, org.currency_symbol)} via ${payMode.toUpperCase()}.`,
+            ? `Issued refund of ${formatMoney(payAmt, org.currency_symbol)} via ${payMode.toUpperCase()}.`
+            : `Recorded ${formatMoney(payAmt, org.currency_symbol)} via ${payMode.toUpperCase()}.`,
       });
     } catch (err) {
       setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Payment failed' });
@@ -229,7 +225,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
       const updated = await updateItemAddonsAndCharges(item, editAddons, item.custom_charges || [], editUnitPrice);
       setInvoice(updated);
       setEditingItemId(null);
-      setFeedback({ kind: 'ok', text: 'Updated item charges & recalculated bill total.' });
+      setFeedback({ kind: 'ok', text: 'Updated item charges and recalculated bill total.' });
     } catch (err) {
       setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Update failed' });
     } finally {
@@ -242,12 +238,12 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     const rawDigits = invoice.customer_mobile_snapshot.replace(/\D/g, '');
     const phone = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits;
     const itemList = (invoice.items || [])
-      .map((i) => `• ${i.item_order_no ? `${i.item_order_no} - ` : ''}${i.item_name} (x${i.quantity})`)
+      .map((i) => `• ${i.item_order_no ? `${i.item_order_no} - ` : ''}${i.item_name} × ${i.quantity}`)
       .join('\n');
 
     const text =
       template === 'ready'
-        ? `Hello ${invoice.customer_name_snapshot},\nYour order from *${org.name}* (Bill ${invoice.invoice_no}) is *Ready for Pickup*!\n\n${itemList}\n\nTotal: ${formatMoney(invoice.total_amount, org.currency_symbol)}\nPaid: ${formatMoney(invoice.paid_amount, org.currency_symbol)}\nBalance Due: *${formatMoney(invoice.balance_due, org.currency_symbol)}*${org.upi_id && invoice.balance_due > 0 ? `\nUPI: ${org.upi_id}` : ''}\n\nThank you!`
+        ? `Hello ${invoice.customer_name_snapshot},\nYour order from *${org.name}* · Bill ${invoice.invoice_no} is *Ready for Pickup*!\n\n${itemList}\n\nTotal: ${formatMoney(invoice.total_amount, org.currency_symbol)}\nPaid: ${formatMoney(invoice.paid_amount, org.currency_symbol)}\nBalance Due: *${formatMoney(invoice.balance_due, org.currency_symbol)}*${org.upi_id && invoice.balance_due > 0 ? `\nUPI: ${org.upi_id}` : ''}\n\nThank you!`
         : `Hello ${invoice.customer_name_snapshot},\nThank you for visiting *${org.name}*.\n\nBill No: *${invoice.invoice_no}*\n${itemList}\n\nGrand Total: ${formatMoney(invoice.total_amount, org.currency_symbol)}\nPaid: ${formatMoney(invoice.paid_amount, org.currency_symbol)}\nBalance Due: *${formatMoney(invoice.balance_due, org.currency_symbol)}*${invoice.due_date ? `\nDue Date: ${invoice.due_date}` : ''}`;
 
     const url = phone
@@ -390,8 +386,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
           style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--danger)', color: 'var(--danger)' }}
         >
           <div>
-            <strong>Cancel {invoice.invoice_no}?</strong> All open items will be marked cancelled and tracked retail stock will be restored.
-            {invoice.paid_amount > 0 && ' You can still issue a refund in the payment panel below.'}
+            <strong>Cancel {invoice.invoice_no}?</strong> All open items will be marked cancelled and tracked stock will be restored.
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setConfirmCancel(false)} className="gb-btn gb-btn-secondary py-1 text-xs">
@@ -456,9 +451,9 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                       )}
                     </div>
                     <div className="mt-1 text-xs tabular" style={{ color: 'var(--fg-muted)' }}>
-                      Base Rate: {formatMoney(item.unit_price, org.currency_symbol)}
-                      {item.due_date ? ` · Promised Due: ${item.due_date}` : ''}
-                      {item.delivered_at ? ` · Delivered: ${item.delivered_at.slice(0, 10)}` : ''}
+                      Base Rate {formatMoney(item.unit_price, org.currency_symbol)}
+                      {item.due_date ? ` · Due ${item.due_date}` : ''}
+                      {item.delivered_at ? ` · Delivered ${item.delivered_at.slice(0, 10)}` : ''}
                     </div>
                   </div>
 
@@ -554,18 +549,20 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                     {chargeErr && <p className="gb-field-error">{chargeErr}</p>}
                     <div className="flex items-center justify-between gap-3">
                       <label className="text-xs font-semibold">Base Stitching / Service Rate</label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
-                        value={editUnitPrice}
-                        onChange={(e) => {
-                          setEditUnitPrice(e.target.value === '' ? 0 : parseFloat(e.target.value));
-                          setChargeErr(null);
-                        }}
-                        className="gb-input tabular w-32 py-1 text-right text-xs"
-                      />
+                      <div className="w-32">
+                        <NumericInput
+                          size="sm"
+                          align="right"
+                          prefix={org.currency_symbol}
+                          placeholder="0.00"
+                          value={editUnitPrice}
+                          onChange={(val) => {
+                            setEditUnitPrice(val);
+                            setChargeErr(null);
+                          }}
+                          ariaLabel="Base rate"
+                        />
+                      </div>
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {Object.entries(editAddons).map(([key, val]) => (
@@ -588,22 +585,24 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                             />
                             <span>{val.label || key}</span>
                           </label>
-                          <input
-                            type="number"
-                            min={0}
-                            step="1"
-                            disabled={!val.needed}
-                            onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
-                            value={val.charge}
-                            onChange={(e) => {
-                              setEditAddons((prev) => ({
-                                ...prev,
-                                [key]: { ...val, charge: Math.max(0, parseFloat(e.target.value) || 0) },
-                              }));
-                              setChargeErr(null);
-                            }}
-                            className="gb-input tabular w-20 py-1 text-right text-xs"
-                          />
+                          <div className="w-24">
+                            <NumericInput
+                              size="sm"
+                              align="right"
+                              prefix={org.currency_symbol}
+                              placeholder="0"
+                              disabled={!val.needed}
+                              value={val.charge}
+                              onChange={(num) => {
+                                setEditAddons((prev) => ({
+                                  ...prev,
+                                  [key]: { ...val, charge: num },
+                                }));
+                                setChargeErr(null);
+                              }}
+                              ariaLabel={`${val.label || key} charge`}
+                            />
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -674,7 +673,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
               )}
               {Number(invoice.tax_amount) > 0 && (
                 <div className="flex justify-between text-xs" style={{ color: 'var(--fg-secondary)' }}>
-                  <span>GST (CGST + SGST)</span>
+                  <span>GST · CGST + SGST</span>
                   <span className="tabular">{formatMoney(invoice.tax_amount, org.currency_symbol)}</span>
                 </div>
               )}
@@ -709,23 +708,19 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                   ) : (
                     <CreditCard size={15} style={{ color: 'var(--accent)' }} />
                   )}
-                  {paymentAction === 'refund' ? 'Issue Refund (Admin)' : 'Collect Payment'}
+                  {paymentAction === 'refund' ? 'Issue Refund' : 'Collect Payment'}
                 </h3>
 
                 {canCollect && canRefund && (
-                  <div className="flex rounded-md border p-0.5 text-[11px]" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}>
+                  <div className="gb-segment-group">
                     <button
                       type="button"
                       onClick={() => {
                         setPaymentAction('collect');
-                        setPayAmt(String(invoice.balance_due));
+                        setPayAmt(invoice.balance_due);
                         setPayErr(null);
                       }}
-                      className="rounded px-2 py-0.5 border-0 cursor-pointer"
-                      style={{
-                        backgroundColor: paymentAction === 'collect' ? 'var(--bg-surface)' : 'transparent',
-                        color: paymentAction === 'collect' ? 'var(--fg-primary)' : 'var(--fg-muted)',
-                      }}
+                      className={`gb-segment-btn h-6 px-2 text-[11px] ${paymentAction === 'collect' ? 'active' : ''}`}
                     >
                       Collect
                     </button>
@@ -733,14 +728,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                       type="button"
                       onClick={() => {
                         setPaymentAction('refund');
-                        setPayAmt(String(invoice.paid_amount));
+                        setPayAmt(invoice.paid_amount);
                         setPayErr(null);
                       }}
-                      className="rounded px-2 py-0.5 border-0 cursor-pointer"
-                      style={{
-                        backgroundColor: paymentAction === 'refund' ? 'var(--bg-surface)' : 'transparent',
-                        color: paymentAction === 'refund' ? 'var(--danger)' : 'var(--fg-muted)',
-                      }}
+                      className={`gb-segment-btn h-6 px-2 text-[11px] ${paymentAction === 'refund' ? 'active' : ''}`}
                     >
                       Refund
                     </button>
@@ -753,48 +744,42 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                   type="button"
                   onClick={() => {
                     setPaymentAction('refund');
-                    setPayAmt(String(invoice.paid_amount));
+                    setPayAmt(invoice.paid_amount);
                     setPayErr(null);
                   }}
                   className="gb-btn gb-btn-secondary w-full text-xs"
                   style={{ color: 'var(--danger)' }}
                 >
                   <RotateCcw size={14} />
-                  Issue Refund (Max {formatMoney(invoice.paid_amount, org.currency_symbol)})
+                  Issue Refund · {formatMoney(invoice.paid_amount, org.currency_symbol)}
                 </button>
               ) : (
                 <>
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label className="text-xs font-medium">
-                        Amount ({org.currency_symbol})
-                      </label>
+                      <label className="text-xs font-medium">Amount</label>
                       <button
                         type="button"
                         onClick={() => {
-                          setPayAmt(
-                            String(paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due),
-                          );
+                          setPayAmt(paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due);
                           setPayErr(null);
                         }}
                         className="text-[11px] font-medium underline bg-transparent border-0 cursor-pointer"
                         style={{ color: 'var(--accent)' }}
                       >
-                        Max ({formatMoney(paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due, org.currency_symbol)})
+                        Fill Max
                       </button>
                     </div>
-                    <input
-                      type="number"
-                      min={0.01}
-                      max={paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due}
-                      step="0.01"
-                      onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                    <NumericInput
+                      prefix={org.currency_symbol}
+                      placeholder="0.00"
                       value={payAmt}
-                      onChange={(e) => {
-                        setPayAmt(e.target.value);
+                      onChange={(val) => {
+                        setPayAmt(val);
                         setPayErr(null);
                       }}
-                      className={`gb-input tabular ${payErr ? 'gb-input-error' : ''}`}
+                      hasError={Boolean(payErr)}
+                      ariaLabel="Payment amount"
                     />
                     {payErr && <p className="gb-field-error">{payErr}</p>}
                   </div>
@@ -822,7 +807,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                       maxLength={64}
                       value={payRef}
                       onChange={(e) => setPayRef(e.target.value)}
-                      placeholder="UPI UTR / Reference # (optional)"
+                      placeholder="UPI UTR or reference #"
                       className="gb-input tabular text-xs"
                     />
                   )}

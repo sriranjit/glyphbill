@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Edit3, Plus, Save, Search, X } from 'lucide-react';
+import { NumericInput } from '../../components/NumericInput';
 import { listCatalogItems, saveCatalogItem } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
 import { DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import {
-  blockInvalidNumberKeys,
   validateMoney,
   validatePercent,
   validatePrefix,
@@ -114,7 +114,7 @@ export function CatalogView() {
       const pErr = validatePrefix(editing.code_prefix);
       if (pErr) errs.code_prefix = pErr;
       if (!Number.isInteger(editing.next_seq) || editing.next_seq < 1 || editing.next_seq > 9999999) {
-        errs.next_seq = 'Sequence must be a whole number >= 1.';
+        errs.next_seq = 'Sequence must be a whole number starting at 1.';
       }
     } else {
       const sErr = validateMoney(editing.stock_qty, { min: 0, label: 'Stock quantity' });
@@ -169,7 +169,7 @@ export function CatalogView() {
           <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
             {isAdmin
               ? 'Manage pricing, order prefixes, stock levels, and measurement templates.'
-              : 'Read-only rate card (Admin access required to edit pricing or view cost price).'}
+              : 'Read-only rate card. Admin access is required to edit pricing.'}
           </p>
         </div>
 
@@ -242,7 +242,7 @@ export function CatalogView() {
                   setEditing({ ...editing, name: e.target.value });
                   clearErr('name');
                 }}
-                placeholder="e.g., Lining Blouse, Cotton Kurti"
+                placeholder="Lining Blouse, Cotton Kurti, etc."
                 className={`gb-input ${fieldErrors.name ? 'gb-input-error' : ''}`}
               />
               {fieldErrors.name && <p className="gb-field-error">{fieldErrors.name}</p>}
@@ -269,48 +269,51 @@ export function CatalogView() {
                 }}
                 className="gb-input"
               >
-                <option value="tailoring_garment">Tailoring / Custom Garment</option>
-                <option value="retail_product">Retail Product (Ready-Made / POS)</option>
-                <option value="service">General Service Job</option>
+                <option value="tailoring_garment">Tailoring Garment</option>
+                <option value="retail_product">Retail Product</option>
+                <option value="service">Service Job</option>
               </select>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">Selling / Stitching Rate ({org.currency_symbol})</label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+              <label className="mb-1 block text-xs font-medium">Selling Rate</label>
+              <NumericInput
+                prefix={org.currency_symbol}
+                placeholder="0.00"
                 value={editing.unit_price}
-                onChange={(e) => {
-                  setEditing({ ...editing, unit_price: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                onChange={(val) => {
+                  setEditing({ ...editing, unit_price: val });
                   clearErr('unit_price');
                 }}
-                className={`gb-input tabular ${fieldErrors.unit_price ? 'gb-input-error' : ''}`}
+                hasError={Boolean(fieldErrors.unit_price)}
+                ariaLabel="Selling rate"
               />
               {fieldErrors.unit_price && <p className="gb-field-error">{fieldErrors.unit_price}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">Cost Price (Admin Only)</label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-medium">Cost Price</label>
+                <span className="text-[10px] font-semibold uppercase" style={{ color: 'var(--fg-muted)' }}>
+                  Admin
+                </span>
+              </div>
+              <NumericInput
+                prefix={org.currency_symbol}
+                placeholder="0.00"
                 value={editing.cost_price}
-                onChange={(e) => {
-                  setEditing({ ...editing, cost_price: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                onChange={(val) => {
+                  setEditing({ ...editing, cost_price: val });
                   clearErr('cost_price');
                 }}
-                className={`gb-input tabular ${fieldErrors.cost_price ? 'gb-input-error' : ''}`}
+                hasError={Boolean(fieldErrors.cost_price)}
+                ariaLabel="Cost price"
               />
               {fieldErrors.cost_price ? (
                 <p className="gb-field-error">{fieldErrors.cost_price}</p>
               ) : editing.cost_price > editing.unit_price && editing.unit_price > 0 ? (
                 <p className="mt-1 text-[11px]" style={{ color: 'var(--warning)' }}>
-                  Note: Cost price is higher than selling rate.
+                  Cost price exceeds selling rate.
                 </p>
               ) : null}
             </div>
@@ -318,7 +321,7 @@ export function CatalogView() {
             {editing.item_type !== 'retail_product' ? (
               <>
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Order Prefix (e.g. BL)</label>
+                  <label className="mb-1 block text-xs font-medium">Order Prefix</label>
                   <input
                     maxLength={6}
                     value={editing.code_prefix}
@@ -336,17 +339,17 @@ export function CatalogView() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Next Sequence #</label>
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
+                  <NumericInput
+                    allowDecimal={false}
+                    maxLength={7}
+                    placeholder="101"
                     value={editing.next_seq}
-                    onChange={(e) => {
-                      setEditing({ ...editing, next_seq: parseInt(e.target.value, 10) || 1 });
+                    onChange={(val) => {
+                      setEditing({ ...editing, next_seq: val });
                       clearErr('next_seq');
                     }}
-                    className={`gb-input tabular ${fieldErrors.next_seq ? 'gb-input-error' : ''}`}
+                    hasError={Boolean(fieldErrors.next_seq)}
+                    ariaLabel="Next sequence number"
                   />
                   {fieldErrors.next_seq && <p className="gb-field-error">{fieldErrors.next_seq}</p>}
                 </div>
@@ -358,6 +361,7 @@ export function CatalogView() {
                   <input
                     maxLength={32}
                     value={editing.sku}
+                    placeholder="Optional code"
                     onChange={(e) => setEditing({ ...editing, sku: e.target.value })}
                     className="gb-input tabular"
                   />
@@ -365,33 +369,30 @@ export function CatalogView() {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium">Stock Qty</label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                    <NumericInput
+                      placeholder="0"
                       value={editing.stock_qty}
-                      onChange={(e) => {
-                        setEditing({ ...editing, stock_qty: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                      onChange={(val) => {
+                        setEditing({ ...editing, stock_qty: val });
                         clearErr('stock_qty');
                       }}
-                      className={`gb-input tabular ${fieldErrors.stock_qty ? 'gb-input-error' : ''}`}
+                      hasError={Boolean(fieldErrors.stock_qty)}
+                      ariaLabel="Stock quantity"
                     />
                     {fieldErrors.stock_qty && <p className="gb-field-error">{fieldErrors.stock_qty}</p>}
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium">Low Alert</label>
-                    <input
-                      type="number"
-                      min={0}
-                      step={1}
-                      onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
+                    <NumericInput
+                      allowDecimal={false}
+                      placeholder="0"
                       value={editing.low_stock_alert}
-                      onChange={(e) => {
-                        setEditing({ ...editing, low_stock_alert: e.target.value === '' ? 0 : parseInt(e.target.value, 10) });
+                      onChange={(val) => {
+                        setEditing({ ...editing, low_stock_alert: val });
                         clearErr('low_stock_alert');
                       }}
-                      className={`gb-input tabular ${fieldErrors.low_stock_alert ? 'gb-input-error' : ''}`}
+                      hasError={Boolean(fieldErrors.low_stock_alert)}
+                      ariaLabel="Low stock alert"
                     />
                     {fieldErrors.low_stock_alert && <p className="gb-field-error">{fieldErrors.low_stock_alert}</p>}
                   </div>
@@ -401,19 +402,17 @@ export function CatalogView() {
 
             {org.gst_config.enabled && (
               <div>
-                <label className="mb-1 block text-xs font-medium">GST Rate (0–28%)</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={28}
-                  step="0.5"
-                  onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                <label className="mb-1 block text-xs font-medium">GST Rate</label>
+                <NumericInput
+                  suffix="%"
+                  placeholder="0"
                   value={editing.tax_rate}
-                  onChange={(e) => {
-                    setEditing({ ...editing, tax_rate: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                  onChange={(val) => {
+                    setEditing({ ...editing, tax_rate: val });
                     clearErr('tax_rate');
                   }}
-                  className={`gb-input tabular ${fieldErrors.tax_rate ? 'gb-input-error' : ''}`}
+                  hasError={Boolean(fieldErrors.tax_rate)}
+                  ariaLabel="GST rate percentage"
                 />
                 {fieldErrors.tax_rate && <p className="gb-field-error">{fieldErrors.tax_rate}</p>}
               </div>
@@ -480,13 +479,12 @@ export function CatalogView() {
       {/* Search + Catalog Table */}
       <div className="gb-card overflow-hidden">
         <div className="p-3" style={{ borderBottom: '1px solid var(--border)' }}>
-          <div className="relative max-w-sm">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+          <div className="gb-field-box max-w-sm">
+            <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search items, categories, SKU, or prefix…"
-              className="gb-input pl-9"
             />
           </div>
         </div>

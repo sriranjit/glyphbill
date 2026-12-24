@@ -324,7 +324,7 @@ export function SetupWizard() {
                   <div className="flex items-center gap-2">
                     <label className="gb-btn gb-btn-secondary text-xs">
                       <ImagePlus size={14} />
-                      Upload Logo (PNG / SVG)
+                      Upload Logo
                       <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={handleLogoFile} />
                     </label>
                     {logoUrl && (
@@ -350,27 +350,27 @@ export function SetupWizard() {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., Dazzling Charm, Sri Murugan Textiles"
+                    placeholder="Enter your business name"
                     className="gb-input"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">Tagline / Subtitle</label>
+                  <label className="mb-1.5 block text-sm font-medium">Tagline</label>
                   <input
                     type="text"
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
-                    placeholder="e.g., Ladies Designer · Since 1990"
+                    placeholder="Short subtitle"
                     className="gb-input"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">Owner / Admin Name</label>
+                  <label className="mb-1.5 block text-sm font-medium">Owner Name</label>
                   <input
                     type="text"
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
-                    placeholder="e.g., Manikandan Madhavan"
+                    placeholder="Owner or admin name"
                     className="gb-input"
                   />
                 </div>
@@ -495,24 +495,24 @@ export function SetupWizard() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">Shop Phone / WhatsApp (10 digits)</label>
+                  <label className="mb-1.5 block text-sm font-medium">Shop Phone</label>
                   <input
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
                     value={phone}
                     onChange={(e) => setPhone(sanitizeDigits(e.target.value, 10))}
-                    placeholder="e.g., 8072147037"
+                    placeholder="10-digit mobile number"
                     className="gb-input tabular"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">UPI ID (for Invoice QR)</label>
+                  <label className="mb-1.5 block text-sm font-medium">UPI ID</label>
                   <input
                     type="text"
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value)}
-                    placeholder="e.g., shopname@okaxis"
+                    placeholder="name@upi"
                     className="gb-input tabular"
                   />
                 </div>
@@ -522,7 +522,7 @@ export function SetupWizard() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="billing@yourshop.com"
+                    placeholder="billing@business.com"
                     className="gb-input"
                   />
                 </div>
@@ -542,7 +542,7 @@ export function SetupWizard() {
                     rows={2}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Street, Complex, City - Pincode"
+                    placeholder="Street, area, city, pincode"
                     className="gb-input"
                   />
                 </div>
@@ -553,8 +553,8 @@ export function SetupWizard() {
                     onChange={(e) => setNumberingMode(e.target.value as 'per_item' | 'global')}
                     className="gb-input"
                   >
-                    <option value="per_item">Per-Item Prefix (e.g., BL-101, CH-101)</option>
-                    <option value="global">Single Global Sequence (e.g., ORD-1001)</option>
+                    <option value="per_item">Per-item prefix · BL-101, CH-101</option>
+                    <option value="global">Global sequence · ORD-1001</option>
                   </select>
                 </div>
                 <div>

@@ -112,7 +112,7 @@ export function LoginScreen() {
               <label htmlFor="gb-password" className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>
                 Password
               </label>
-              <div className="relative">
+              <div className="gb-field-box">
                 <input
                   id="gb-password"
                   type={showPass ? 'text' : 'password'}
@@ -121,12 +121,11 @@ export function LoginScreen() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="gb-input pr-9"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 bg-transparent border-0 cursor-pointer"
+                  className="rounded p-1 bg-transparent border-0 cursor-pointer shrink-0"
                   style={{ color: 'var(--fg-muted)' }}
                   aria-label={showPass ? 'Hide password' : 'Show password'}
                 >
@@ -161,7 +160,7 @@ export function LoginScreen() {
                 onClick={() => enterLocalWorkspace()}
                 className="gb-btn gb-btn-secondary w-full text-xs"
               >
-                Open Local Dazzling Charm (Admin)
+                Open Local Workspace
               </button>
             )}
           </form>

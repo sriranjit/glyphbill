@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Check, ImagePlus, Save, Shield } from 'lucide-react';
+import { NumericInput } from '../../components/NumericInput';
 import { BRAND_SWATCHES } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import {
-  blockInvalidNumberKeys,
   sanitizeDigits,
   validateBusinessName,
   validateEmail,
@@ -114,7 +114,7 @@ export function BrandingSettings() {
     const discErr = validatePercent(maxStaffDiscount, 100, 'Max staff discount');
     if (discErr) errs.maxStaffDiscount = discErr;
     if (!currencySymbol.trim() || currencySymbol.trim().length > 4) {
-      errs.currencySymbol = 'Enter 1–4 currency characters (e.g. ₹ or $).';
+      errs.currencySymbol = 'Enter 1–4 currency characters.';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -148,7 +148,7 @@ export function BrandingSettings() {
     setSaving(false);
     setFeedback(
       res.ok
-        ? { kind: 'ok', text: 'Business details, modules & staff rules saved.' }
+        ? { kind: 'ok', text: 'Business details, modules, and staff rules saved.' }
         : { kind: 'err', text: res.error || 'Save failed.' },
     );
   };
@@ -189,10 +189,10 @@ export function BrandingSettings() {
           <div className="flex flex-wrap items-center gap-4">
             <div
               className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border"
-              style={{ backgroundColor: '#ffffff', borderColor: 'var(--border)' }}
+              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
             >
               {logoUrl ? (
-                <img src={logoUrl} alt="Shop logo" className="h-full w-full object-contain p-1" />
+                <img src={logoUrl} alt="Shop logo" className="h-full w-full object-contain bg-white p-1" />
               ) : (
                 <span className="text-sm font-bold" style={{ color: 'var(--fg-muted)' }}>
                   {(name || 'GB').slice(0, 2).toUpperCase()}
@@ -232,6 +232,7 @@ export function BrandingSettings() {
               <input
                 value={name}
                 maxLength={100}
+                placeholder="Enter business name"
                 onChange={(e) => {
                   setName(e.target.value);
                   clearErr('name');
@@ -243,7 +244,13 @@ export function BrandingSettings() {
 
             <div>
               <label className="mb-1 block text-xs font-medium">Tagline</label>
-              <input value={tagline} maxLength={80} onChange={(e) => setTagline(e.target.value)} className="gb-input" />
+              <input
+                value={tagline}
+                maxLength={80}
+                placeholder="Short subtitle"
+                onChange={(e) => setTagline(e.target.value)}
+                className="gb-input"
+              />
             </div>
 
             <div>
@@ -251,6 +258,7 @@ export function BrandingSettings() {
               <input
                 value={ownerName}
                 maxLength={80}
+                placeholder="Enter owner name"
                 onChange={(e) => {
                   setOwnerName(e.target.value);
                   clearErr('ownerName');
@@ -261,7 +269,7 @@ export function BrandingSettings() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">Phone / WhatsApp (10 digits)</label>
+              <label className="mb-1 block text-xs font-medium">Phone Number</label>
               <input
                 type="tel"
                 inputMode="numeric"
@@ -271,21 +279,21 @@ export function BrandingSettings() {
                   setPhone(sanitizeDigits(e.target.value, 10));
                   clearErr('phone');
                 }}
-                placeholder="8072147037"
+                placeholder="10-digit mobile"
                 className={`gb-input tabular ${fieldErrors.phone ? 'gb-input-error' : ''}`}
               />
               {fieldErrors.phone && <p className="gb-field-error">{fieldErrors.phone}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">UPI ID (Invoice QR)</label>
+              <label className="mb-1 block text-xs font-medium">UPI ID</label>
               <input
                 value={upiId}
                 onChange={(e) => {
                   setUpiId(e.target.value.replace(/\s/g, ''));
                   clearErr('upiId');
                 }}
-                placeholder="8072147037@upi"
+                placeholder="name@upi"
                 className={`gb-input tabular ${fieldErrors.upiId ? 'gb-input-error' : ''}`}
               />
               {fieldErrors.upiId && <p className="gb-field-error">{fieldErrors.upiId}</p>}
@@ -296,6 +304,7 @@ export function BrandingSettings() {
               <input
                 type="email"
                 value={email}
+                placeholder="name@business.com"
                 onChange={(e) => {
                   setEmail(e.target.value);
                   clearErr('email');
@@ -306,7 +315,7 @@ export function BrandingSettings() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">GSTIN (15 characters, Optional)</label>
+              <label className="mb-1 block text-xs font-medium">GSTIN</label>
               <input
                 maxLength={15}
                 value={gstin}
@@ -314,8 +323,8 @@ export function BrandingSettings() {
                   setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ''));
                   clearErr('gstin');
                 }}
-                placeholder="33ABCDE1234F1Z5"
-                className={`gb-input tabular uppercase ${fieldErrors.gstin ? 'gb-input-error' : ''}`}
+                placeholder="15-character GSTIN"
+                className={`gb-input tabular uppercase placeholder:normal-case ${fieldErrors.gstin ? 'gb-input-error' : ''}`}
               />
               {fieldErrors.gstin && <p className="gb-field-error">{fieldErrors.gstin}</p>}
             </div>
@@ -325,6 +334,7 @@ export function BrandingSettings() {
               <input
                 maxLength={4}
                 value={currencySymbol}
+                placeholder="₹"
                 onChange={(e) => {
                   setCurrencySymbol(e.target.value);
                   clearErr('currencySymbol');
@@ -336,12 +346,25 @@ export function BrandingSettings() {
 
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium">Address</label>
-              <textarea rows={2} maxLength={250} value={address} onChange={(e) => setAddress(e.target.value)} className="gb-input" />
+              <textarea
+                rows={2}
+                maxLength={250}
+                placeholder="Shop address, city, pincode"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="gb-input"
+              />
             </div>
 
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium">Invoice Footer Note</label>
-              <input maxLength={200} value={invoiceFooter} onChange={(e) => setInvoiceFooter(e.target.value)} className="gb-input" />
+              <input
+                maxLength={200}
+                placeholder="Printed at the bottom of bills"
+                value={invoiceFooter}
+                onChange={(e) => setInvoiceFooter(e.target.value)}
+                className="gb-input"
+              />
             </div>
           </div>
 
@@ -382,9 +405,9 @@ export function BrandingSettings() {
               [
                 ['tailoring', 'Tailoring & Measurements'],
                 ['inventory', 'Inventory & Stock Tracking'],
-                ['gst', 'GST Calculation (CGST/SGST)'],
+                ['gst', 'GST Tax Calculation'],
                 ['thermal_print', '80mm Thermal Receipts'],
-                ['job_slip', 'Workshop / Cutting Job Slips'],
+                ['job_slip', 'Workshop Cutting Job Slips'],
               ] as const
             ).map(([key, label]) => (
               <label
@@ -412,24 +435,26 @@ export function BrandingSettings() {
 
             <div className="flex items-center justify-between gap-3">
               <div>
-                <label className="block text-xs font-medium">Max Staff Bill Discount (%)</label>
+                <label className="block text-xs font-medium">Max Staff Discount</label>
                 <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                  Admins can apply any discount; staff are capped at this limit.
+                  Admins can apply any discount; staff are capped here.
                 </p>
               </div>
               <div className="w-24 shrink-0">
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
-                  onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
+                <NumericInput
+                  size="sm"
+                  allowDecimal={false}
+                  maxLength={3}
+                  align="right"
+                  suffix="%"
+                  placeholder="0"
                   value={maxStaffDiscount}
-                  onChange={(e) => {
-                    setMaxStaffDiscount(e.target.value === '' ? 0 : parseInt(e.target.value, 10));
+                  onChange={(v) => {
+                    setMaxStaffDiscount(v);
                     clearErr('maxStaffDiscount');
                   }}
-                  className={`gb-input tabular text-right text-xs ${fieldErrors.maxStaffDiscount ? 'gb-input-error' : ''}`}
+                  hasError={Boolean(fieldErrors.maxStaffDiscount)}
+                  ariaLabel="Max staff discount percentage"
                 />
               </div>
             </div>
@@ -449,7 +474,7 @@ export function BrandingSettings() {
             </label>
 
             <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-              Enforced automatically: Staff cannot access Analytics, Day-End Cash Book, Cost Prices, Settings, User Accounts, Invoice Cancellation, or Refunds.
+              Enforced automatically: Staff cannot access Analytics, Cash Book, Cost Prices, Settings, User Accounts, Invoice Cancellation, or Refunds.
             </p>
           </section>
 

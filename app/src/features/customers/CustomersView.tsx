@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Edit3, Phone, Plus, Ruler, Save, Search, UserPlus, X } from 'lucide-react';
+import { NumericInput } from '../../components/NumericInput';
 import {
   listCustomers,
   listMeasurementProfiles,
@@ -9,7 +10,6 @@ import {
 import { DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import {
-  blockInvalidNumberKeys,
   sanitizeDigits,
   validateAge,
   validateEmail,
@@ -244,7 +244,7 @@ export function CustomersView() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">Mobile / WhatsApp (10 digits)</label>
+              <label className="mb-1 block text-xs font-medium">Mobile Number</label>
               <input
                 type="tel"
                 inputMode="numeric"
@@ -254,7 +254,7 @@ export function CustomersView() {
                   setEditingCustomer({ ...editingCustomer, mobile: sanitizeDigits(e.target.value, 10) });
                   clearCustErr('mobile');
                 }}
-                placeholder="9876543210"
+                placeholder="10-digit mobile"
                 className={`gb-input tabular ${custErrors.mobile ? 'gb-input-error' : ''}`}
               />
               {custErrors.mobile && <p className="gb-field-error">{custErrors.mobile}</p>}
@@ -276,23 +276,18 @@ export function CustomersView() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">Age</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={120}
-                  step={1}
-                  onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
-                  value={editingCustomer.age ?? ''}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    setEditingCustomer({
-                      ...editingCustomer,
-                      age: raw === '' ? null : parseInt(raw, 10),
-                    });
+                <NumericInput
+                  allowDecimal={false}
+                  maxLength={3}
+                  placeholder="0"
+                  value={editingCustomer.age}
+                  onChange={() => {}}
+                  onChangeNullable={(val) => {
+                    setEditingCustomer({ ...editingCustomer, age: val });
                     clearCustErr('age');
                   }}
-                  placeholder="Years"
-                  className={`gb-input tabular ${custErrors.age ? 'gb-input-error' : ''}`}
+                  hasError={Boolean(custErrors.age)}
+                  ariaLabel="Customer age"
                 />
                 {custErrors.age && <p className="gb-field-error">{custErrors.age}</p>}
               </div>
@@ -307,7 +302,7 @@ export function CustomersView() {
                   setEditingCustomer({ ...editingCustomer, email: e.target.value });
                   clearCustErr('email');
                 }}
-                placeholder="name@example.com"
+                placeholder="name@domain.com"
                 className={`gb-input ${custErrors.email ? 'gb-input-error' : ''}`}
               />
               {custErrors.email && <p className="gb-field-error">{custErrors.email}</p>}
@@ -323,7 +318,7 @@ export function CustomersView() {
                     setEditingCustomer({ ...editingCustomer, gstin: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '') });
                     clearCustErr('gstin');
                   }}
-                  placeholder="33ABCDE1234F1Z5"
+                  placeholder="15-character GSTIN"
                   className={`gb-input tabular uppercase ${custErrors.gstin ? 'gb-input-error' : ''}`}
                 />
                 {custErrors.gstin && <p className="gb-field-error">{custErrors.gstin}</p>}
@@ -346,7 +341,7 @@ export function CustomersView() {
               <input
                 value={editingCustomer.notes || ''}
                 onChange={(e) => setEditingCustomer({ ...editingCustomer, notes: e.target.value })}
-                placeholder="Preferred fit, delivery notes, or family reference"
+                placeholder="Preferred fit, delivery notes, or reference"
                 maxLength={250}
                 className="gb-input"
               />
@@ -377,14 +372,13 @@ export function CustomersView() {
         {/* Left List */}
         <section className="gb-card overflow-hidden lg:col-span-5">
           <div className="p-3" style={{ borderBottom: '1px solid var(--border)' }}>
-            <div className="relative">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+            <div className="gb-field-box">
+              <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name, phone, or code…"
-                className="gb-input pl-9"
+                placeholder="Search by name, mobile, or code…"
               />
             </div>
           </div>
@@ -398,7 +392,7 @@ export function CustomersView() {
               </div>
             ) : customers.length === 0 ? (
               <div className="p-8 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
-                No customers found yet. Click <strong>Add Customer</strong> or create one right while booking a bill.
+                No customers found yet. Click <strong>Add Customer</strong> or create one while booking a bill.
               </div>
             ) : (
               customers.map((c) => {
@@ -442,7 +436,7 @@ export function CustomersView() {
         <section className="space-y-5 lg:col-span-7">
           {!selected ? (
             <div className="gb-card p-10 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
-              Select a customer on the left to view contact details{org?.enabled_modules.tailoring ? ' and manage their saved measurement profiles' : ''}.
+              Select a customer on the left to view contact details{org?.enabled_modules.tailoring ? ' and manage saved measurement profiles' : ''}.
             </div>
           ) : (
             <>
@@ -491,7 +485,7 @@ export function CustomersView() {
                         setProfileErrors({});
                         setEditingProfile({
                           profile_name: profiles.length === 0 ? 'Self' : '',
-                          relation: profiles.length === 0 ? 'Self' : 'Daughter',
+                          relation: profiles.length === 0 ? 'Self' : 'Family',
                           is_default: profiles.length === 0,
                           measurements: {},
                         });
@@ -529,7 +523,7 @@ export function CustomersView() {
                                 return next;
                               });
                             }}
-                            placeholder="e.g., Self, Daughter - Divya"
+                            placeholder="Self or family member"
                             maxLength={60}
                             className={`gb-input ${profileErrors.profile_name ? 'gb-input-error' : ''}`}
                           />
@@ -582,8 +576,8 @@ export function CustomersView() {
                                     return next;
                                   });
                                 }}
-                                placeholder="e.g. 14.5"
-                                className={`gb-input tabular py-1.5 text-xs ${profileErrors[errKey] ? 'gb-input-error' : ''}`}
+                                placeholder="0"
+                                className={`gb-input tabular h-[31px] text-xs ${profileErrors[errKey] ? 'gb-input-error' : ''}`}
                               />
                               {profileErrors[errKey] && <p className="gb-field-error">{profileErrors[errKey]}</p>}
                             </div>
@@ -612,7 +606,7 @@ export function CustomersView() {
 
                   {profiles.length === 0 && !editingProfile ? (
                     <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                      No measurement profiles saved yet. Add a profile here or save measurements automatically during booking.
+                      No measurement profiles saved yet. Add a profile here or save measurements during booking.
                     </p>
                   ) : (
                     <div className="space-y-3">
@@ -627,7 +621,9 @@ export function CustomersView() {
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold text-sm">{p.profile_name}</span>
-                                <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>({p.relation})</span>
+                                {p.relation && p.relation.toLowerCase() !== p.profile_name.toLowerCase() && (
+                                  <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>· {p.relation}</span>
+                                )}
                                 {p.is_default && (
                                   <span
                                     className="rounded-full px-2 py-0.5 text-[10px] font-semibold"

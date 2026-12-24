@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { DatePicker } from '../../components/DatePicker';
 import { listInvoices } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
 import { useAppStore } from '../../core/store';
@@ -52,46 +53,55 @@ export function HistoryView() {
       </div>
 
       <div className="gb-card p-4 space-y-2.5">
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-5">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="gb-field-box flex-1 min-w-[220px]">
+            <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, mobile, invoice #, or order #…"
-              className="gb-input pl-9"
+              placeholder="Search name, mobile, invoice, or order number…"
             />
           </div>
-          <div className="flex items-center gap-2 md:col-span-3">
-            <Calendar size={14} style={{ color: 'var(--fg-muted)' }} />
-            <input
-              type="date"
+
+          <div className="flex flex-wrap items-center gap-2">
+            <DatePicker
+              clearable
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className={`gb-input tabular text-xs ${rangeError ? 'gb-input-error' : ''}`}
+              maxDate={toDate || undefined}
+              onChange={setFromDate}
+              placeholder="From date"
+              hasError={Boolean(rangeError)}
+              className="w-[155px]"
+              ariaLabel="From date"
             />
-          </div>
-          <div className="flex items-center gap-2 md:col-span-3">
-            <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>to</span>
-            <input
-              type="date"
+            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>to</span>
+            <DatePicker
+              clearable
+              align="right"
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className={`gb-input tabular text-xs ${rangeError ? 'gb-input-error' : ''}`}
+              minDate={fromDate || undefined}
+              onChange={setToDate}
+              placeholder="To date"
+              hasError={Boolean(rangeError)}
+              className="w-[155px]"
+              ariaLabel="To date"
             />
+            {(search || fromDate || toDate) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setFromDate('');
+                  setToDate('');
+                }}
+                className="gb-btn gb-btn-secondary px-2.5 text-xs"
+                title="Clear filters"
+              >
+                <X size={14} />
+                Clear
+              </button>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setFromDate('');
-              setToDate('');
-            }}
-            className="gb-btn gb-btn-secondary text-xs md:col-span-1"
-            title="Clear filters"
-          >
-            <X size={14} />
-          </button>
         </div>
         {rangeError && <p className="gb-field-error">{rangeError}</p>}
       </div>
@@ -145,7 +155,7 @@ export function HistoryView() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs" style={{ color: 'var(--fg-secondary)' }}>
-                      {(inv.items || []).map((i) => `${i.item_name} (×${i.quantity})`).join(', ')}
+                      {(inv.items || []).map((i) => `${i.item_name} × ${i.quantity}`).join(', ')}
                     </td>
                     <td className="px-4 py-3 text-right tabular font-semibold">
                       {formatMoney(inv.total_amount, org.currency_symbol)}

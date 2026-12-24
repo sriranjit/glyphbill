@@ -17,11 +17,12 @@ import type {
   WorkStatus,
 } from '../types/database';
 import { getSupabaseClient } from './connection';
+import { localIsoDate, localIsoOffset } from './dateUtils';
 import { formatMoney } from './numberToWords';
 import { cacheGet, cacheSet, enqueueMutation, getPendingQueueCount, offlineDb } from './offlineDb';
 import { BUSINESS_PRESETS } from './presets';
 import {
-  DEFAULT_DAZZLING_CHARM_ORG,
+  DEFAULT_LOCAL_ORG,
   loadLocalUsers,
   saveLocalUsers,
   useAppStore,
@@ -45,8 +46,8 @@ import {
 } from './validation';
 
 function previewDbKey(): string {
-  const orgId = useAppStore.getState().organization?.id || DEFAULT_DAZZLING_CHARM_ORG.id;
-  return `glyphbill.preview.db.v2.${orgId}`;
+  const orgId = useAppStore.getState().organization?.id || DEFAULT_LOCAL_ORG.id;
+  return `glyphbill.preview.db.v3.${orgId}`;
 }
 
 interface PreviewDB {
@@ -68,7 +69,7 @@ function loadPreviewDB(): PreviewDB {
     // recreate cleanly
   }
   const st = useAppStore.getState();
-  const org = st.organization || DEFAULT_DAZZLING_CHARM_ORG;
+  const org = st.organization || DEFAULT_LOCAL_ORG;
   const orgId = org.id;
   const preset = BUSINESS_PRESETS.find((p) => p.id === org.business_preset) || BUSINESS_PRESETS[0];
   const seeded: CatalogItem[] = preset.seedItems.map((it, idx) => ({
@@ -91,44 +92,44 @@ function loadPreviewDB(): PreviewDB {
     sort_order: idx + 1,
   }));
 
-  const isDazzling = orgId === DEFAULT_DAZZLING_CHARM_ORG.id;
-  const today = new Date().toISOString().slice(0, 10);
-  const dueSoon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const isDefaultLocal = orgId === DEFAULT_LOCAL_ORG.id;
+  const today = localIsoDate();
+  const dueSoon = localIsoOffset(3);
 
-  const customers: Customer[] = isDazzling
+  const customers: Customer[] = isDefaultLocal
     ? [
         {
           id: 101,
           org_id: orgId,
           customer_code: 'C-1001',
-          name: 'Priya Karthikeyan',
-          mobile: '9842211045',
+          name: 'Sample Customer 1',
+          mobile: '9800000001',
           gender: 'Female',
           age: 32,
-          address: 'Bannari Road, Sathyamangalam',
+          address: '',
           email: '',
           gstin: '',
-          notes: 'Prefers elbow sleeve & boat neck',
+          notes: 'Prefers elbow sleeve and boat neck',
           created_at: new Date().toISOString(),
         },
         {
           id: 102,
           org_id: orgId,
           customer_code: 'C-1002',
-          name: 'Kavitha Sundaram',
-          mobile: '9443288710',
+          name: 'Sample Customer 2',
+          mobile: '9800000002',
           gender: 'Female',
-          age: 41,
-          address: 'Athani Main Road, Sathyamangalam',
+          age: 40,
+          address: '',
           email: '',
           gstin: '',
-          notes: 'Regular saree blouse & chudidar customer',
+          notes: '',
           created_at: new Date().toISOString(),
         },
       ]
     : [];
 
-  const profiles: MeasurementProfile[] = isDazzling
+  const profiles: MeasurementProfile[] = isDefaultLocal
     ? [
         {
           id: 201,
@@ -154,15 +155,15 @@ function loadPreviewDB(): PreviewDB {
       ]
     : [];
 
-  const invoices: Invoice[] = isDazzling
+  const invoices: Invoice[] = isDefaultLocal
     ? [
         {
           id: 301,
           org_id: orgId,
-          invoice_no: 'DC-1001',
+          invoice_no: 'INV-1001',
           customer_id: 101,
-          customer_name_snapshot: 'Priya Karthikeyan',
-          customer_mobile_snapshot: '9842211045',
+          customer_name_snapshot: 'Sample Customer 1',
+          customer_mobile_snapshot: '9800000001',
           invoice_type: 'custom_order',
           invoice_date: today,
           due_date: dueSoon,
@@ -176,16 +177,16 @@ function loadPreviewDB(): PreviewDB {
           balance_due: 780,
           payment_status: 'partial',
           status: 'active',
-          notes: 'Silk saree matching blouse + falls',
+          notes: 'Matching blouse and saree falls',
           created_at: new Date().toISOString(),
         },
         {
           id: 302,
           org_id: orgId,
-          invoice_no: 'DC-1002',
+          invoice_no: 'INV-1002',
           customer_id: 102,
-          customer_name_snapshot: 'Kavitha Sundaram',
-          customer_mobile_snapshot: '9443288710',
+          customer_name_snapshot: 'Sample Customer 2',
+          customer_mobile_snapshot: '9800000002',
           invoice_type: 'custom_order',
           invoice_date: today,
           due_date: today,
@@ -199,13 +200,13 @@ function loadPreviewDB(): PreviewDB {
           balance_due: 0,
           payment_status: 'paid',
           status: 'active',
-          notes: 'Ready for pickup today evening',
+          notes: 'Ready for pickup',
           created_at: new Date().toISOString(),
         },
       ]
     : [];
 
-  const items: InvoiceItem[] = isDazzling
+  const items: InvoiceItem[] = isDefaultLocal
     ? [
         {
           id: 401,
@@ -232,7 +233,7 @@ function loadPreviewDB(): PreviewDB {
           is_urgent: true,
           measurement_profile_id: 201,
           measurements: profiles[0].measurements,
-          style_notes: 'Boat neck front, deep V back with gold dori',
+          style_notes: 'Boat neck front, deep V back with tie',
         },
         {
           id: 402,
@@ -256,7 +257,7 @@ function loadPreviewDB(): PreviewDB {
           is_urgent: false,
           measurement_profile_id: null,
           measurements: {},
-          style_notes: 'Matching maroon falls',
+          style_notes: 'Matching falls',
         },
         {
           id: 403,
@@ -285,7 +286,7 @@ function loadPreviewDB(): PreviewDB {
       ]
     : [];
 
-  const payments: Payment[] = isDazzling
+  const payments: Payment[] = isDefaultLocal
     ? [
         {
           id: 501,
@@ -770,7 +771,7 @@ export interface CreateBillPayload {
 export async function createBill(payload: CreateBillPayload): Promise<{ invoice: Invoice; queued?: boolean }> {
   const org = requireOrg();
   const clientRequestId = makeUuid();
-  const billDate = payload.invoice_date || new Date().toISOString().slice(0, 10);
+  const billDate = payload.invoice_date || localIsoDate();
 
   if (!payload.items || payload.items.length === 0) {
     throw new Error('Add at least one item or garment to create a bill.');
@@ -1033,7 +1034,7 @@ export async function createBill(payload: CreateBillPayload): Promise<{ invoice:
       customer_name_snapshot: customerName,
       customer_mobile_snapshot: customerMobile,
       invoice_type: hasCustom && hasRetail ? 'hybrid' : hasCustom ? 'custom_order' : 'pos_sale',
-      invoice_date: payload.invoice_date || new Date().toISOString().slice(0, 10),
+      invoice_date: payload.invoice_date || localIsoDate(),
       due_date: payload.due_date || null,
       subtotal: Number(subtotal.toFixed(2)),
       discount_amount: billDisc,
@@ -1535,12 +1536,12 @@ export async function getOrgAnalytics(fromDate: string, toDate: string): Promise
   if (rangeErr) throw new Error(rangeErr);
   if (isPreview()) {
     const db = loadPreviewDB();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate();
     const invInRange = db.invoices.filter(
       (i) => i.status !== 'cancelled' && i.invoice_date >= fromDate && i.invoice_date <= toDate,
     );
     const payInRange = db.payments.filter((p) => {
-      const d = p.received_at.slice(0, 10);
+      const d = localIsoDate(new Date(p.received_at));
       return d >= fromDate && d <= toDate;
     });
     const byMode: Record<string, number> = {};
@@ -1597,7 +1598,7 @@ export async function getDayCashbook(date: string): Promise<DayCashbook> {
   if (isPreview()) {
     const db = loadPreviewDB();
     const staffName = useAppStore.getState().profile?.full_name || 'Owner';
-    const hits = db.payments.filter((p) => p.received_at.slice(0, 10) === date);
+    const hits = db.payments.filter((p) => localIsoDate(new Date(p.received_at)) === date);
     const totals: Record<string, number> = {};
     const entries = hits.map((p) => {
       totals[p.payment_mode] = Number(((totals[p.payment_mode] || 0) + p.amount).toFixed(2));

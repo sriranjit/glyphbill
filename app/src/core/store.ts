@@ -16,10 +16,10 @@ export type NavSection =
   | 'settings';
 
 const THEME_KEY = 'glyphbill.theme.v1';
-const LOCAL_ORGS_KEY = 'glyphbill.local.orgs.v1';
-const LOCAL_USERS_KEY = 'glyphbill.local.users.v1';
-const LOCAL_ACTIVE_ORG_KEY = 'glyphbill.local.active_org.v1';
-const LOCAL_ACTIVE_USER_KEY = 'glyphbill.local.active_user.v1';
+const LOCAL_ORGS_KEY = 'glyphbill.local.orgs.v3';
+const LOCAL_USERS_KEY = 'glyphbill.local.users.v3';
+const LOCAL_ACTIVE_ORG_KEY = 'glyphbill.local.active_org.v3';
+const LOCAL_ACTIVE_USER_KEY = 'glyphbill.local.active_user.v3';
 const FORCE_CLOUD_KEY = 'glyphbill.force_cloud.v1';
 
 export interface LocalAccount extends UserProfile {
@@ -27,24 +27,24 @@ export interface LocalAccount extends UserProfile {
   password?: string;
 }
 
-export const DEFAULT_DAZZLING_CHARM_ORG: Organization = {
-  id: 'local-dazzling-charm',
-  slug: 'dazzling-charm',
-  name: 'Dazzling Charm',
-  tagline: 'Ladies Designer · Since 1990',
-  owner_name: 'Manikandan Madhavan',
-  address: 'Municipal Complex, Old Bus Stand, Mysore Trunk Road, Sathyamangalam - 638402',
-  phone: '8072147037',
-  email: 'dazzlingcharm01@gmail.com',
-  upi_id: '8072147037@upi',
-  upi_name: 'Dazzling Charm',
+export const DEFAULT_LOCAL_ORG: Organization = {
+  id: 'local-workspace-org',
+  slug: 'my-business',
+  name: 'My Business',
+  tagline: 'Billing Workspace',
+  owner_name: '',
+  address: '',
+  phone: '',
+  email: '',
+  upi_id: '',
+  upi_name: 'My Business',
   gstin: '',
   currency_symbol: '₹',
   currency_code: 'INR',
   brand_color: '#5B4EE6',
-  logo_url: './dazzling-charm-logo.png',
+  logo_url: '',
   signature_url: '',
-  invoice_footer: 'Thank you for choosing Dazzling Charm! Goods once stitched cannot be exchanged.',
+  invoice_footer: 'Thank you for your business!',
   business_preset: 'tailoring',
   enabled_modules: {
     tailoring: true,
@@ -55,7 +55,7 @@ export const DEFAULT_DAZZLING_CHARM_ORG: Organization = {
   },
   numbering_config: {
     mode: 'per_item',
-    invoice_prefix: 'DC',
+    invoice_prefix: 'INV',
     next_invoice_seq: 1003,
     order_prefix: 'ORD',
     next_order_seq: 1005,
@@ -80,10 +80,10 @@ export const DEFAULT_DAZZLING_CHARM_ORG: Organization = {
 
 export const DEFAULT_LOCAL_ADMIN: LocalAccount = {
   id: 'local-admin-1',
-  org_id: DEFAULT_DAZZLING_CHARM_ORG.id,
-  full_name: 'Manikandan Madhavan',
+  org_id: DEFAULT_LOCAL_ORG.id,
+  full_name: 'Shop Admin',
   username: 'admin',
-  email: 'admin@dazzlingcharm.com',
+  email: 'admin@business.local',
   role: 'admin',
   is_active: true,
   created_at: new Date().toISOString(),
@@ -99,7 +99,7 @@ export function loadLocalOrgs(): Organization[] {
   } catch {
     // fallback
   }
-  const initial = [DEFAULT_DAZZLING_CHARM_ORG];
+  const initial = [DEFAULT_LOCAL_ORG];
   localStorage.setItem(LOCAL_ORGS_KEY, JSON.stringify(initial));
   return initial;
 }
@@ -248,7 +248,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const theme = get().theme;
     applyBrandBranding({ theme });
 
-    // In local development, launch directly into Dazzling Charm workspace with full Admin access
+    // In local development, launch directly into the local workspace with full Admin access
     const isLocalHost =
       import.meta.env.DEV ||
       window.location.hostname === 'localhost' ||

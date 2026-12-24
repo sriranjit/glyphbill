@@ -11,6 +11,8 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
+import { DatePicker } from '../../components/DatePicker';
+import { NumericInput } from '../../components/NumericInput';
 import {
   createBill,
   listCatalogItems,
@@ -18,11 +20,11 @@ import {
   listMeasurementProfiles,
   type CreateBillItemInput,
 } from '../../core/dataService';
+import { localIsoDate, localIsoOffset } from '../../core/dateUtils';
 import { formatMoney } from '../../core/numberToWords';
 import { DEFAULT_TAILORING_ADDONS, DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import {
-  blockInvalidNumberKeys,
   sanitizeDigits,
   validateDueDate,
   validateMeasurementValue,
@@ -47,13 +49,11 @@ interface DraftLine extends CreateBillItemInput {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localIsoDate();
 }
 
 function defaultDueIso(daysAhead = 5): string {
-  const d = new Date();
-  d.setDate(d.getDate() + daysAhead);
-  return d.toISOString().slice(0, 10);
+  return localIsoOffset(daysAhead);
 }
 
 export function NewBillView() {
@@ -79,7 +79,7 @@ export function NewBillView() {
   const [billDiscount, setBillDiscount] = useState(0);
   const [notes, setNotes] = useState('');
 
-  const [payAmount, setPayAmount] = useState<string>('');
+  const [payAmount, setPayAmount] = useState<number>(0);
   const [payMode, setPayMode] = useState<PaymentMode>('cash');
   const [payRef, setPayRef] = useState('');
 
@@ -195,10 +195,8 @@ export function NewBillView() {
     });
     const safeDisc = Math.max(0, billDiscount);
     const grand = Number(Math.max(0, subtotal - Math.min(subtotal, safeDisc) + tax).toFixed(2));
-    const rawPaid = payAmount.trim() === '' ? 0 : parseFloat(payAmount);
-    const paidValid = Number.isFinite(rawPaid) ? rawPaid : 0;
-    const balance = Number(Math.max(0, grand - Math.min(grand, Math.max(0, paidValid))).toFixed(2));
-    return { subtotal: Number(subtotal.toFixed(2)), tax: Number(tax.toFixed(2)), grand, rawPaid: paidValid, balance };
+    const balance = Number(Math.max(0, grand - Math.min(grand, Math.max(0, payAmount))).toFixed(2));
+    return { subtotal: Number(subtotal.toFixed(2)), tax: Number(tax.toFixed(2)), grand, balance };
   }, [lines, billDiscount, payAmount, org?.gst_config.enabled]);
 
   if (!org) return null;
@@ -208,7 +206,7 @@ export function NewBillView() {
   const maxStaffDiscAmt = Number(((totals.subtotal * maxStaffPct) / 100).toFixed(2));
   const discountOverSubtotal = billDiscount > totals.subtotal + 0.001;
   const discountOverStaffCap = !isAdmin && totals.subtotal > 0 && billDiscount > maxStaffDiscAmt + 0.01;
-  const paymentOverGrand = payAmount.trim() !== '' && totals.rawPaid > totals.grand + 0.01;
+  const paymentOverGrand = payAmount > totals.grand + 0.01;
 
   const validateAll = (): Record<string, string> => {
     const errs: Record<string, string> = {};
@@ -231,7 +229,6 @@ export function NewBillView() {
       if (defDueErr) errs.default_due = defDueErr;
     }
 
-    // Aggregate stock demand across lines for tracked retail products
     const stockUsage = new Map<number, number>();
     lines.forEach((l) => {
       if (l.catalog_item_id) {
@@ -252,7 +249,7 @@ export function NewBillView() {
         if (cat && cat.track_stock) {
           const totalReq = stockUsage.get(cat.id) || 0;
           if (totalReq > cat.stock_qty) {
-            errs[`${p}_qty`] = `Only ${cat.stock_qty} in stock (requested ${totalReq}).`;
+            errs[`${p}_qty`] = `Only ${cat.stock_qty} in stock.`;
           }
         }
       }
@@ -278,17 +275,15 @@ export function NewBillView() {
     if (billDiscount < 0 || !Number.isFinite(billDiscount)) {
       errs.discount = 'Discount cannot be negative.';
     } else if (discountOverSubtotal) {
-      errs.discount = `Discount cannot exceed subtotal (${formatMoney(totals.subtotal, org.currency_symbol)}).`;
+      errs.discount = `Discount cannot exceed subtotal of ${formatMoney(totals.subtotal, org.currency_symbol)}.`;
     } else if (discountOverStaffCap) {
-      errs.discount = `Staff discount limit is ${maxStaffPct}% (max ${formatMoney(maxStaffDiscAmt, org.currency_symbol)}).`;
+      errs.discount = `Staff discount limit is ${maxStaffPct}% · max ${formatMoney(maxStaffDiscAmt, org.currency_symbol)}.`;
     }
 
-    if (payAmount.trim() !== '') {
-      if (!Number.isFinite(totals.rawPaid) || totals.rawPaid < 0) {
-        errs.payment = 'Payment must be a valid non-negative amount.';
-      } else if (paymentOverGrand) {
-        errs.payment = `Payment cannot exceed grand total (${formatMoney(totals.grand, org.currency_symbol)}).`;
-      }
+    if (payAmount < 0 || !Number.isFinite(payAmount)) {
+      errs.payment = 'Enter a valid amount.';
+    } else if (paymentOverGrand) {
+      errs.payment = `Payment cannot exceed grand total of ${formatMoney(totals.grand, org.currency_symbol)}.`;
     }
 
     return errs;
@@ -322,8 +317,8 @@ export function NewBillView() {
         notes,
         items: lines.map(({ draftId: _d, showAllMeasurements: _s, templateKeys: _t, ...rest }) => rest),
         initial_payment:
-          totals.rawPaid > 0
-            ? { amount: Number(totals.rawPaid.toFixed(2)), payment_mode: payMode, reference_no: payRef.trim() }
+          payAmount > 0
+            ? { amount: Number(payAmount.toFixed(2)), payment_mode: payMode, reference_no: payRef.trim() }
             : undefined,
       });
 
@@ -348,42 +343,46 @@ export function NewBillView() {
             {org.enabled_modules.tailoring ? 'New Order & Bill' : 'New Bill / POS'}
           </h1>
           <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Atomic invoice numbering, auto-filled measurements, stock validation, and instant balance calculation.
+            Atomic invoice numbering, auto-filled measurements, and live balance calculation.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-2">
             <span style={{ color: 'var(--fg-muted)' }}>Bill Date</span>
-            <input
-              type="date"
+            <DatePicker
+              size="sm"
+              align="right"
               value={invoiceDate}
-              onChange={(e) => {
-                const nextBillDate = e.target.value;
+              onChange={(nextBillDate) => {
                 setInvoiceDate(nextBillDate);
                 if (defaultDueDate && nextBillDate && defaultDueDate < nextBillDate) {
                   setDefaultDueDate(nextBillDate);
                 }
                 clearFieldErr('default_due');
               }}
-              className="gb-input py-1.5 text-xs tabular w-auto"
+              className="w-[144px]"
+              ariaLabel="Bill date"
             />
-          </label>
+          </div>
           {org.enabled_modules.tailoring && (
             <div>
-              <label className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <span style={{ color: 'var(--fg-muted)' }}>Due Date</span>
-                <input
-                  type="date"
-                  min={invoiceDate}
+                <DatePicker
+                  size="sm"
+                  align="right"
                   value={defaultDueDate}
-                  onChange={(e) => {
-                    setDefaultDueDate(e.target.value);
+                  minDate={invoiceDate}
+                  onChange={(d) => {
+                    setDefaultDueDate(d);
                     clearFieldErr('default_due');
                   }}
-                  className={`gb-input py-1.5 text-xs tabular w-auto ${fieldErrors.default_due ? 'gb-input-error' : ''}`}
+                  hasError={Boolean(fieldErrors.default_due)}
+                  className="w-[144px]"
+                  ariaLabel="Due date"
                 />
-              </label>
+              </div>
               {fieldErrors.default_due && <p className="gb-field-error text-right">{fieldErrors.default_due}</p>}
             </div>
           )}
@@ -406,7 +405,7 @@ export function NewBillView() {
           <section className="gb-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Customer</h2>
-              <div className="flex rounded-lg border p-0.5 text-xs" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}>
+              <div className="gb-segment-group">
                 {(
                   [
                     ['existing', 'Existing'],
@@ -421,11 +420,7 @@ export function NewBillView() {
                       setCustomerMode(m);
                       clearFieldErr('customer');
                     }}
-                    className="rounded-md px-2.5 py-1 font-medium border-0 cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor: customerMode === m ? 'var(--bg-surface)' : 'transparent',
-                      color: customerMode === m ? 'var(--fg-primary)' : 'var(--fg-muted)',
-                    }}
+                    className={`gb-segment-btn ${customerMode === m ? 'active' : ''}`}
                   >
                     {label}
                   </button>
@@ -458,13 +453,12 @@ export function NewBillView() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="relative">
-                      <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+                    <div className="gb-field-box">
+                      <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
                       <input
                         value={customerQuery}
                         onChange={(e) => setCustomerQuery(e.target.value)}
-                        placeholder="Type customer name or 10-digit mobile number…"
-                        className="gb-input pl-9"
+                        placeholder="Type customer name or 10-digit mobile…"
                       />
                     </div>
                     {customerHits.length > 0 && (
@@ -508,7 +502,7 @@ export function NewBillView() {
 
                 {selectedCustomer && org.enabled_modules.tailoring && profiles.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    <span className="font-medium" style={{ color: 'var(--fg-muted)' }}>Auto-fill measurements from:</span>
+                    <span className="font-medium" style={{ color: 'var(--fg-muted)' }}>Auto-fill measurements:</span>
                     {profiles.map((p) => (
                       <button
                         key={p.id}
@@ -521,7 +515,8 @@ export function NewBillView() {
                           color: selectedProfileId === p.id ? 'var(--accent)' : 'var(--fg-secondary)',
                         }}
                       >
-                        {p.profile_name} ({p.relation})
+                        {p.profile_name}
+                        {p.relation && p.relation.toLowerCase() !== p.profile_name.toLowerCase() ? ` · ${p.relation}` : ''}
                       </button>
                     ))}
                   </div>
@@ -548,7 +543,7 @@ export function NewBillView() {
 
                 <div>
                   <label className="mb-1 block text-xs font-medium">
-                    Mobile / WhatsApp (10 digits){org.enabled_modules.tailoring && hasCustomItems ? ' *' : ''}
+                    Mobile Number{org.enabled_modules.tailoring && hasCustomItems ? ' *' : ''}
                   </label>
                   <input
                     type="tel"
@@ -559,16 +554,17 @@ export function NewBillView() {
                       setNewCustomer({ ...newCustomer, mobile: sanitizeDigits(e.target.value, 10) });
                       clearFieldErr('new_mobile');
                     }}
-                    placeholder="9876543210"
+                    placeholder="10-digit mobile"
                     className={`gb-input tabular ${fieldErrors.new_mobile ? 'gb-input-error' : ''}`}
                   />
                   {fieldErrors.new_mobile && <p className="gb-field-error">{fieldErrors.new_mobile}</p>}
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium">Address (Optional)</label>
+                  <label className="mb-1 block text-xs font-medium">Address</label>
                   <input
                     maxLength={200}
+                    placeholder="Street, area, city"
                     value={newCustomer.address}
                     onChange={(e) => setNewCustomer({ ...newCustomer, address: e.target.value })}
                     className="gb-input"
@@ -583,7 +579,7 @@ export function NewBillView() {
                       onChange={(e) => setSaveAsDefaultProfile(e.target.checked)}
                       className="h-4 w-4 accent-[var(--accent)]"
                     />
-                    Save entered measurements as this customer's default fit profile for future visits
+                    Save entered measurements as this customer's default fit profile
                   </label>
                 )}
               </div>
@@ -591,7 +587,7 @@ export function NewBillView() {
 
             {customerMode === 'walkin' && (
               <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                Quick counter bill recorded under <strong>Walk-in Customer</strong> (ideal for fast cash/UPI retail checkouts).
+                Quick counter bill recorded under <strong>Walk-in Customer</strong> for fast cash or UPI checkouts.
               </p>
             )}
           </section>
@@ -632,7 +628,7 @@ export function NewBillView() {
                         className="tabular text-[11px]"
                         style={{ color: cat.stock_qty <= cat.low_stock_alert ? 'var(--danger)' : 'var(--fg-muted)' }}
                       >
-                        ({outOfStock ? 'Out of stock' : `${cat.stock_qty} left`})
+                        · {outOfStock ? 'Out' : `${cat.stock_qty} left`}
                       </span>
                     )}
                   </button>
@@ -677,7 +673,7 @@ export function NewBillView() {
                               clearFieldErr(`${p}_name`);
                             }}
                             placeholder="Item name *"
-                            className={`gb-input py-1 text-sm font-semibold w-56 ${fieldErrors[`${p}_name`] ? 'gb-input-error' : ''}`}
+                            className={`gb-input h-[32px] text-sm font-semibold w-56 ${fieldErrors[`${p}_name`] ? 'gb-input-error' : ''}`}
                           />
                           {fieldErrors[`${p}_name`] && <p className="gb-field-error">{fieldErrors[`${p}_name`]}</p>}
                         </div>
@@ -716,41 +712,33 @@ export function NewBillView() {
 
                     <div className="grid gap-3 sm:grid-cols-4">
                       <div>
-                        <label className="mb-1 block text-xs font-medium">
-                          Quantity{wholeQty ? ' (pcs)' : ''}
-                        </label>
-                        <input
-                          type="number"
-                          min={wholeQty ? 1 : 0.5}
-                          step={wholeQty ? 1 : 0.5}
-                          onKeyDown={(e) => blockInvalidNumberKeys(e, !wholeQty)}
+                        <label className="mb-1 block text-xs font-medium">Quantity</label>
+                        <NumericInput
+                          allowDecimal={!wholeQty}
+                          placeholder="0"
                           value={line.quantity}
-                          onChange={(e) => {
-                            const parsed = wholeQty ? parseInt(e.target.value, 10) : parseFloat(e.target.value);
-                            updateLine(line.draftId, (l) => ({ ...l, quantity: Number.isFinite(parsed) ? parsed : 0 }));
+                          onChange={(val) => {
+                            updateLine(line.draftId, (l) => ({ ...l, quantity: val }));
                             clearFieldErr(`${p}_qty`);
                           }}
-                          className={`gb-input tabular ${fieldErrors[`${p}_qty`] ? 'gb-input-error' : ''}`}
+                          hasError={Boolean(fieldErrors[`${p}_qty`])}
+                          ariaLabel="Quantity"
                         />
                         {fieldErrors[`${p}_qty`] && <p className="gb-field-error">{fieldErrors[`${p}_qty`]}</p>}
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs font-medium">Unit Rate ({org.currency_symbol})</label>
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                        <label className="mb-1 block text-xs font-medium">Unit Rate</label>
+                        <NumericInput
+                          prefix={org.currency_symbol}
+                          placeholder="0.00"
                           value={line.unit_price}
-                          onChange={(e) => {
-                            updateLine(line.draftId, (l) => ({
-                              ...l,
-                              unit_price: e.target.value === '' ? 0 : parseFloat(e.target.value),
-                            }));
+                          onChange={(val) => {
+                            updateLine(line.draftId, (l) => ({ ...l, unit_price: val }));
                             clearFieldErr(`${p}_rate`);
                           }}
-                          className={`gb-input tabular ${fieldErrors[`${p}_rate`] ? 'gb-input-error' : ''}`}
+                          hasError={Boolean(fieldErrors[`${p}_rate`])}
+                          ariaLabel="Unit rate"
                         />
                         {fieldErrors[`${p}_rate`] && <p className="gb-field-error">{fieldErrors[`${p}_rate`]}</p>}
                       </div>
@@ -758,15 +746,15 @@ export function NewBillView() {
                       {line.item_type !== 'retail_product' && (
                         <div>
                           <label className="mb-1 block text-xs font-medium">Due Date</label>
-                          <input
-                            type="date"
-                            min={invoiceDate}
+                          <DatePicker
                             value={line.due_date || defaultDueDate}
-                            onChange={(e) => {
-                              updateLine(line.draftId, (l) => ({ ...l, due_date: e.target.value }));
+                            minDate={invoiceDate}
+                            onChange={(d) => {
+                              updateLine(line.draftId, (l) => ({ ...l, due_date: d }));
                               clearFieldErr(`${p}_due`);
                             }}
-                            className={`gb-input tabular ${fieldErrors[`${p}_due`] ? 'gb-input-error' : ''}`}
+                            hasError={Boolean(fieldErrors[`${p}_due`])}
+                            ariaLabel="Item due date"
                           />
                           {fieldErrors[`${p}_due`] && <p className="gb-field-error">{fieldErrors[`${p}_due`]}</p>}
                         </div>
@@ -774,22 +762,17 @@ export function NewBillView() {
 
                       {org.gst_config.enabled && (
                         <div>
-                          <label className="mb-1 block text-xs font-medium">GST (0–28%)</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={28}
-                            step="0.5"
-                            onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                          <label className="mb-1 block text-xs font-medium">GST Rate</label>
+                          <NumericInput
+                            suffix="%"
+                            placeholder="0"
                             value={line.tax_rate}
-                            onChange={(e) => {
-                              updateLine(line.draftId, (l) => ({
-                                ...l,
-                                tax_rate: e.target.value === '' ? 0 : parseFloat(e.target.value),
-                              }));
+                            onChange={(val) => {
+                              updateLine(line.draftId, (l) => ({ ...l, tax_rate: val }));
                               clearFieldErr(`${p}_tax`);
                             }}
-                            className={`gb-input tabular ${fieldErrors[`${p}_tax`] ? 'gb-input-error' : ''}`}
+                            hasError={Boolean(fieldErrors[`${p}_tax`])}
+                            ariaLabel="GST rate"
                           />
                           {fieldErrors[`${p}_tax`] && <p className="gb-field-error">{fieldErrors[`${p}_tax`]}</p>}
                         </div>
@@ -800,7 +783,7 @@ export function NewBillView() {
                     {addonDefs.length > 0 && line.item_type !== 'retail_product' && (
                       <div className="space-y-2">
                         <div className="text-xs font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-                          Add-on Work &amp; Extra Charges (per piece)
+                          Add-on Charges · per piece
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {addonDefs.map((a) => {
@@ -808,7 +791,7 @@ export function NewBillView() {
                             return (
                               <div
                                 key={a.key}
-                                className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs"
+                                className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
                                 style={{
                                   backgroundColor: sel.needed ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                                   borderColor: sel.needed ? 'var(--accent)' : 'var(--border)',
@@ -832,28 +815,25 @@ export function NewBillView() {
                                   <span>{a.label}</span>
                                 </label>
                                 {sel.needed && (
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    step="1"
-                                    onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
-                                    value={sel.charge}
-                                    onChange={(e) =>
-                                      updateLine(line.draftId, (l) => ({
-                                        ...l,
-                                        addons: {
-                                          ...l.addons,
-                                          [a.key]: {
-                                            ...sel,
-                                            charge: Math.max(0, parseFloat(e.target.value) || 0),
-                                            label: a.label,
+                                  <div className="w-20">
+                                    <NumericInput
+                                      size="sm"
+                                      align="right"
+                                      prefix={org.currency_symbol}
+                                      placeholder="0"
+                                      value={sel.charge}
+                                      onChange={(val) =>
+                                        updateLine(line.draftId, (l) => ({
+                                          ...l,
+                                          addons: {
+                                            ...l.addons,
+                                            [a.key]: { ...sel, charge: val, label: a.label },
                                           },
-                                        },
-                                      }))
-                                    }
-                                    className="w-16 rounded border px-1.5 py-0.5 text-right tabular text-xs"
-                                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-                                  />
+                                        }))
+                                      }
+                                      ariaLabel={`${a.label} charge`}
+                                    />
+                                  </div>
                                 )}
                               </div>
                             );
@@ -868,7 +848,7 @@ export function NewBillView() {
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5 text-xs font-semibold">
                             <Ruler size={13} style={{ color: 'var(--accent)' }} />
-                            Measurements ({visibleMeas.length} shown)
+                            Measurements · {visibleMeas.length} fields
                           </span>
                           {line.templateKeys.length > 0 && (
                             <button
@@ -913,8 +893,8 @@ export function NewBillView() {
                                     }));
                                     clearFieldErr(mKey);
                                   }}
-                                  placeholder="—"
-                                  className={`gb-input tabular py-1.5 text-xs ${fieldErrors[mKey] ? 'gb-input-error' : ''}`}
+                                  placeholder="0"
+                                  className={`gb-input tabular h-[31px] text-xs ${fieldErrors[mKey] ? 'gb-input-error' : ''}`}
                                 />
                                 {fieldErrors[mKey] && <p className="gb-field-error">{fieldErrors[mKey]}</p>}
                               </div>
@@ -932,7 +912,7 @@ export function NewBillView() {
                           maxLength={250}
                           value={line.style_notes}
                           onChange={(e) => updateLine(line.draftId, (l) => ({ ...l, style_notes: e.target.value }))}
-                          placeholder="e.g., Boat neck front, deep V back with dori, elbow puff sleeve"
+                          placeholder="Neck pattern, sleeve design, or stitching instructions"
                           className="gb-input text-xs"
                         />
                       </div>
@@ -949,7 +929,7 @@ export function NewBillView() {
           <div className="gb-card sticky top-4 p-5 space-y-4">
             <h2 className="text-sm font-semibold">Bill Summary &amp; Payment</h2>
 
-            <div className="space-y-2 text-sm">
+            <div className="space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <span style={{ color: 'var(--fg-secondary)' }}>Subtotal</span>
                 <span className="tabular font-medium">{formatMoney(totals.subtotal, org.currency_symbol)}</span>
@@ -959,42 +939,43 @@ export function NewBillView() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <label className="text-xs" style={{ color: 'var(--fg-secondary)' }}>
-                      Bill Discount ({org.currency_symbol})
+                      Bill Discount
                     </label>
                     {!isAdmin && totals.subtotal > 0 && (
                       <div className="text-[10.5px] tabular" style={{ color: 'var(--fg-muted)' }}>
-                        Staff cap: {maxStaffPct}% (max {formatMoney(maxStaffDiscAmt, org.currency_symbol)})
+                        Staff cap {maxStaffPct}% · max {formatMoney(maxStaffDiscAmt, org.currency_symbol)}
                       </div>
                     )}
                   </div>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
-                    value={billDiscount}
-                    onChange={(e) => {
-                      setBillDiscount(e.target.value === '' ? 0 : parseFloat(e.target.value));
-                      clearFieldErr('discount');
-                    }}
-                    className={`gb-input tabular w-28 py-1 text-right text-xs ${
-                      fieldErrors.discount || discountOverSubtotal || discountOverStaffCap ? 'gb-input-error' : ''
-                    }`}
-                  />
+                  <div className="w-28 shrink-0">
+                    <NumericInput
+                      size="sm"
+                      align="right"
+                      prefix={org.currency_symbol}
+                      placeholder="0.00"
+                      value={billDiscount}
+                      onChange={(val) => {
+                        setBillDiscount(val);
+                        clearFieldErr('discount');
+                      }}
+                      hasError={Boolean(fieldErrors.discount || discountOverSubtotal || discountOverStaffCap)}
+                      ariaLabel="Bill discount"
+                    />
+                  </div>
                 </div>
                 {(fieldErrors.discount || discountOverSubtotal || discountOverStaffCap) && (
                   <p className="gb-field-error text-right">
                     {fieldErrors.discount ||
                       (discountOverSubtotal
                         ? 'Discount cannot exceed subtotal.'
-                        : `Exceeds staff ${maxStaffPct}% cap (${formatMoney(maxStaffDiscAmt, org.currency_symbol)}).`)}
+                        : `Exceeds staff ${maxStaffPct}% limit.`)}
                   </p>
                 )}
               </div>
 
               {org.gst_config.enabled && (
                 <div className="flex justify-between text-xs" style={{ color: 'var(--fg-secondary)' }}>
-                  <span>GST (CGST + SGST)</span>
+                  <span>GST · CGST + SGST</span>
                   <span className="tabular">{formatMoney(totals.tax, org.currency_symbol)}</span>
                 </div>
               )}
@@ -1017,7 +998,7 @@ export function NewBillView() {
                 <button
                   type="button"
                   onClick={() => {
-                    setPayAmount(totals.grand.toFixed(2));
+                    setPayAmount(totals.grand);
                     clearFieldErr('payment');
                   }}
                   className="text-xs font-medium underline bg-transparent border-0 cursor-pointer"
@@ -1028,24 +1009,21 @@ export function NewBillView() {
               </div>
 
               <div>
-                <input
-                  type="number"
-                  min={0}
-                  max={totals.grand}
-                  step="0.01"
-                  onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                <NumericInput
+                  prefix={org.currency_symbol}
+                  placeholder="0.00"
                   value={payAmount}
-                  onChange={(e) => {
-                    setPayAmount(e.target.value);
+                  onChange={(val) => {
+                    setPayAmount(val);
                     clearFieldErr('payment');
                   }}
-                  placeholder="0.00 (Advance or full)"
-                  className={`gb-input tabular ${fieldErrors.payment || paymentOverGrand ? 'gb-input-error' : ''}`}
+                  hasError={Boolean(fieldErrors.payment || paymentOverGrand)}
+                  ariaLabel="Payment received now"
                 />
                 {(fieldErrors.payment || paymentOverGrand) && (
                   <p className="gb-field-error">
                     {fieldErrors.payment ||
-                      `Cannot exceed grand total (${formatMoney(totals.grand, org.currency_symbol)}).`}
+                      `Cannot exceed grand total of ${formatMoney(totals.grand, org.currency_symbol)}.`}
                   </p>
                 )}
               </div>
@@ -1073,7 +1051,7 @@ export function NewBillView() {
                   maxLength={64}
                   value={payRef}
                   onChange={(e) => setPayRef(e.target.value)}
-                  placeholder="UPI / Card Reference # (optional)"
+                  placeholder="UPI or card reference #"
                   className="gb-input tabular text-xs"
                 />
               )}
@@ -1091,12 +1069,12 @@ export function NewBillView() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium">Bill Notes (Optional)</label>
+              <label className="mb-1 block text-xs font-medium">Bill Notes</label>
               <input
                 maxLength={250}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Any remarks printed on bill"
+                placeholder="Remarks printed on bill"
                 className="gb-input text-xs"
               />
             </div>

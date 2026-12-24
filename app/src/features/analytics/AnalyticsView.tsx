@@ -1,28 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Calendar, Download, HardDriveDownload, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Download, HardDriveDownload, RefreshCw, ShieldAlert } from 'lucide-react';
+import { DatePicker } from '../../components/DatePicker';
 import {
   buildFullBackupJson,
   getDayCashbook,
   getOrgAnalytics,
   listInvoices,
 } from '../../core/dataService';
+import { localIsoOffset, localMonthStartIso } from '../../core/dateUtils';
 import { formatMoney } from '../../core/numberToWords';
 import { useAppStore } from '../../core/store';
 import { validateDateRange } from '../../core/validation';
 import type { DayCashbook, OrgAnalytics } from '../../types/database';
 
 function isoDaysAgo(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
+  return localIsoOffset(-days);
 }
+
+function isoStartOfMonth(): string {
+  return localMonthStartIso();
+}
+
+type RangePresetId = 'today' | '7d' | '30d' | '90d' | 'month' | 'custom';
 
 export function AnalyticsView() {
   const org = useAppStore((s) => s.organization);
   const profile = useAppStore((s) => s.profile);
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
 
+  const [preset, setPreset] = useState<RangePresetId>('30d');
   const [fromDate, setFromDate] = useState(isoDaysAgo(30));
   const [toDate, setToDate] = useState(isoDaysAgo(0));
   const [cashDate, setCashDate] = useState(isoDaysAgo(0));
@@ -33,6 +40,8 @@ export function AnalyticsView() {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const rangeError = validateDateRange(fromDate, toDate);
+  const todayIso = isoDaysAgo(0);
+  const yesterdayIso = isoDaysAgo(1);
 
   const load = useCallback(async () => {
     if (!isAdmin || rangeError) return;
@@ -66,6 +75,16 @@ export function AnalyticsView() {
       </div>
     );
   }
+
+  const applyPreset = (id: Exclude<RangePresetId, 'custom'>) => {
+    setPreset(id);
+    setToDate(todayIso);
+    if (id === 'today') setFromDate(todayIso);
+    else if (id === '7d') setFromDate(isoDaysAgo(7));
+    else if (id === '30d') setFromDate(isoDaysAgo(30));
+    else if (id === '90d') setFromDate(isoDaysAgo(90));
+    else if (id === 'month') setFromDate(isoStartOfMonth());
+  };
 
   const handleExportExcel = async () => {
     try {
@@ -114,7 +133,7 @@ export function AnalyticsView() {
   const handleLocalBackup = async () => {
     try {
       const json = await buildFullBackupJson();
-      const filename = `${org.slug || 'glyphbill'}-backup-${isoDaysAgo(0)}.json`;
+      const filename = `${org.slug || 'glyphbill'}-backup-${todayIso}.json`;
       if (window.glyphbillDesktop?.writeBackup) {
         const res = await window.glyphbillDesktop.writeBackup(filename, json);
         setNotice({ kind: 'ok', text: `Local Desktop backup saved: ${res.path || filename}` });
@@ -137,30 +156,30 @@ export function AnalyticsView() {
   const totalCollectedForBar = Math.max(1, Number(analytics?.total_collected) || 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Analytics &amp; Day-End Cash Book</h1>
           <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
-            Admin-only revenue summaries, payment mode breakdown, Excel export, and local backups.
+            Revenue summaries, payment mode breakdown, Excel export, and local backups.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleExportExcel()} className="gb-btn gb-btn-secondary text-xs">
             <Download size={14} />
-            Export Excel (.xlsx)
+            Export Excel
           </button>
           <button type="button" onClick={() => void handleLocalBackup()} className="gb-btn gb-btn-primary text-xs">
             <HardDriveDownload size={14} />
-            Save Local Backup
+            Save Backup
           </button>
         </div>
       </div>
 
       {notice && (
         <div
-          className="rounded-lg px-4 py-2.5 text-sm font-medium"
+          className="rounded-lg px-4 py-2.5 text-xs font-medium"
           style={{
             backgroundColor: notice.kind === 'ok' ? 'var(--success-soft)' : 'var(--danger-soft)',
             color: notice.kind === 'ok' ? 'var(--success)' : 'var(--danger)',
@@ -170,49 +189,75 @@ export function AnalyticsView() {
         </div>
       )}
 
-      {/* Date Range Controls */}
-      <div className="gb-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { label: 'Today', days: 0 },
-            { label: '7 Days', days: 7 },
-            { label: '30 Days', days: 30 },
-            { label: '90 Days', days: 90 },
-          ].map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => {
-                setFromDate(isoDaysAgo(preset.days));
-                setToDate(isoDaysAgo(0));
+      {/* Refined Analytics Date Filter Bar */}
+      <div className="gb-card p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Active-State Segmented Day Presets */}
+          <div className="gb-segment-group flex-wrap">
+            {(
+              [
+                ['today', 'Today'],
+                ['7d', '7 Days'],
+                ['30d', '30 Days'],
+                ['month', 'This Month'],
+                ['90d', '90 Days'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => applyPreset(id)}
+                className={`gb-segment-btn ${preset === id ? 'active' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Custom Date Range Pickers + Refresh */}
+          <div className="flex flex-wrap items-center gap-2">
+            <DatePicker
+              size="sm"
+              value={fromDate}
+              maxDate={toDate || undefined}
+              onChange={(d) => {
+                setFromDate(d);
+                setPreset('custom');
               }}
-              className="gb-btn gb-btn-secondary py-1 px-2.5 text-xs"
+              hasError={Boolean(rangeError)}
+              className="w-[144px]"
+              ariaLabel="Start date"
+            />
+            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+              to
+            </span>
+            <DatePicker
+              size="sm"
+              align="right"
+              value={toDate}
+              minDate={fromDate || undefined}
+              onChange={(d) => {
+                setToDate(d);
+                setPreset('custom');
+              }}
+              hasError={Boolean(rangeError)}
+              className="w-[144px]"
+              ariaLabel="End date"
+            />
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="gb-icon-btn border"
+              style={{ borderColor: 'var(--border)' }}
+              title="Refresh analytics"
+              aria-label="Refresh"
             >
-              {preset.label}
+              <RefreshCw size={14} />
             </button>
-          ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Calendar size={14} style={{ color: 'var(--fg-muted)' }} />
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className={`gb-input py-1 text-xs tabular w-auto ${rangeError ? 'gb-input-error' : ''}`}
-          />
-          <span style={{ color: 'var(--fg-muted)' }}>to</span>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className={`gb-input py-1 text-xs tabular w-auto ${rangeError ? 'gb-input-error' : ''}`}
-          />
-          <button type="button" onClick={() => void load()} className="gb-btn gb-btn-ghost p-1.5" aria-label="Refresh">
-            <RefreshCw size={14} />
-          </button>
-        </div>
-        {rangeError && <p className="gb-field-error w-full">{rangeError}</p>}
+        {rangeError && <p className="gb-field-error">{rangeError}</p>}
       </div>
 
       {/* KPI Summary Strip */}
@@ -220,7 +265,7 @@ export function AnalyticsView() {
         {[
           { label: 'Total Billed', value: formatMoney(analytics?.total_billed || 0, org.currency_symbol), sub: `${analytics?.delivered_in_range || 0} completed in range` },
           { label: 'Total Collected', value: formatMoney(analytics?.total_collected || 0, org.currency_symbol), sub: 'All payment modes' },
-          { label: 'Pending Receivables', value: formatMoney(analytics?.total_pending_due || 0, org.currency_symbol), sub: 'Across all open bills' },
+          { label: 'Pending Receivables', value: formatMoney(analytics?.total_pending_due || 0, org.currency_symbol), sub: 'Across open bills' },
           { label: 'Active / Overdue Jobs', value: `${analytics?.active_jobs || 0} / ${analytics?.overdue_jobs || 0}`, sub: org.enabled_modules.inventory ? `${analytics?.low_stock_count || 0} low stock items` : 'In workshop pipeline' },
         ].map((kpi) => (
           <div key={kpi.label} className="gb-card p-4 space-y-1">
@@ -234,21 +279,21 @@ export function AnalyticsView() {
       </div>
 
       {/* Mode Breakdown + Top Items */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         <section className="gb-card p-5 space-y-4 lg:col-span-5">
-          <h2 className="text-base font-semibold">Collections by Payment Mode</h2>
+          <h2 className="text-sm font-semibold">Collections by Payment Mode</h2>
           {modeEntries.length === 0 ? (
-            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>No collections in selected period.</p>
+            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No collections in selected period.</p>
           ) : (
             <div className="space-y-3">
               {modeEntries.map(([mode, amt]) => {
                 const pct = Math.min(100, Math.round((Number(amt) / totalCollectedForBar) * 100));
                 return (
                   <div key={mode} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium">
+                    <div className="flex items-center justify-between text-xs font-medium">
                       <span className="uppercase">{mode}</span>
                       <span className="tabular font-semibold">
-                        {formatMoney(Number(amt), org.currency_symbol)} ({pct}%)
+                        {formatMoney(Number(amt), org.currency_symbol)} · {pct}%
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
@@ -262,9 +307,9 @@ export function AnalyticsView() {
         </section>
 
         <section className="gb-card p-5 space-y-3 lg:col-span-7">
-          <h2 className="text-base font-semibold">Top Garments &amp; Items</h2>
+          <h2 className="text-sm font-semibold">Top Garments &amp; Items</h2>
           {(analytics?.top_items || []).length === 0 ? (
-            <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>No item sales recorded in this date range.</p>
+            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No item sales recorded in this date range.</p>
           ) : (
             <table className="w-full text-left text-sm border-collapse">
               <thead>
@@ -297,23 +342,42 @@ export function AnalyticsView() {
           style={{ borderBottom: '1px solid var(--border)' }}
         >
           <div>
-            <h2 className="text-base font-semibold">Day-End Cash Book</h2>
+            <h2 className="text-sm font-semibold">Day-End Cash Book</h2>
             <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
               Itemized counter receipts for daily Cash vs. UPI tallying.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="gb-segment-group">
+              <button
+                type="button"
+                onClick={() => setCashDate(todayIso)}
+                className={`gb-segment-btn ${cashDate === todayIso ? 'active' : ''}`}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => setCashDate(yesterdayIso)}
+                className={`gb-segment-btn ${cashDate === yesterdayIso ? 'active' : ''}`}
+              >
+                Yesterday
+              </button>
+            </div>
+            <DatePicker
+              size="sm"
+              align="right"
               value={cashDate}
-              onChange={(e) => setCashDate(e.target.value)}
-              className="gb-input py-1 text-xs tabular w-auto"
+              onChange={setCashDate}
+              className="w-[144px]"
+              ariaLabel="Cash book date"
             />
           </div>
         </div>
 
         {cashbook && Object.keys(cashbook.totals_by_mode || {}).length > 0 && (
-          <div className="flex flex-wrap gap-3 px-4 py-3 text-xs" style={{ backgroundColor: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
+          <div className="flex flex-wrap gap-2.5 px-4 py-3 text-xs" style={{ backgroundColor: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
             {Object.entries(cashbook.totals_by_mode).map(([m, amt]) => (
               <span key={m} className="rounded-md px-2.5 py-1 font-medium" style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
                 <strong className="uppercase">{m}:</strong>{' '}
@@ -329,7 +393,7 @@ export function AnalyticsView() {
               <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--fg-muted)' }}>
                 <th className="px-4 py-2.5 font-medium">Invoice</th>
                 <th className="px-4 py-2.5 font-medium">Customer</th>
-                <th className="px-4 py-2.5 font-medium">Mode / Type</th>
+                <th className="px-4 py-2.5 font-medium">Mode &amp; Type</th>
                 <th className="px-4 py-2.5 font-medium">Collected By</th>
                 <th className="px-4 py-2.5 text-right font-medium">Amount</th>
               </tr>
@@ -348,7 +412,11 @@ export function AnalyticsView() {
                     <td className="px-4 py-2.5">{e.customer_name}</td>
                     <td className="px-4 py-2.5 text-xs uppercase">
                       {e.payment_mode} · {e.payment_type}
-                      {e.reference_no ? <span className="ml-1.5 tabular" style={{ color: 'var(--fg-muted)' }}>({e.reference_no})</span> : null}
+                      {e.reference_no ? (
+                        <span className="ml-1.5 tabular" style={{ color: 'var(--fg-muted)' }}>
+                          · {e.reference_no}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-2.5 text-xs" style={{ color: 'var(--fg-secondary)' }}>{e.received_by_name}</td>
                     <td className="px-4 py-2.5 text-right tabular font-semibold">
