@@ -1,0 +1,20 @@
+{
+  "name": "glyphbill-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GlyphBill — White-Label Modular Desktop & Mobile Billing Software",
+  "author": {
+    "name": "Sri Ranjit M",
+    "email": "sriranjitmohan26@gmail.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "dev": "npm --prefix app run dev",
+    "build": "npm --prefix app run build",
+    "typecheck": "npm --prefix app run typecheck",
+    "preview": "npm --prefix app run preview",
+    "install:all": "npm --prefix app install && npm --prefix desktop install",
+    "desktop:start": "npm --prefix app run build && npm --prefix desktop run start",
+    "desktop:dev": "npm --prefix desktop run dev"
+  }
+}

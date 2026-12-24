@@ -1,0 +1,53 @@
+{
+  "name": "glyphbill-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GlyphBill — Desktop Billing Software (Windows & Linux)",
+  "author": {
+    "name": "Sri Ranjit M",
+    "email": "sriranjitmohan26@gmail.com"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "GLYPHBILL_DEV_URL=http://localhost:5175 electron .",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.sriranjit.glyphbill",
+    "productName": "GlyphBill",
+    "executableName": "glyphbill",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "../app/dist/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Office",
+      "maintainer": "Sri Ranjit M <sriranjitmohan26@gmail.com>"
+    },
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GlyphBill"
+    }
+  }
+}
