@@ -1,19 +1,25 @@
 {
-  "name": "glyphbill-desktop",
+  "name": "glyphbill",
   "version": "1.0.0",
   "private": true,
-  "description": "GlyphBill — Desktop Billing Software (Windows & Linux)",
+  "description": "GlyphBill — White-Label Modular Desktop Billing Software (Windows & Linux)",
   "author": {
     "name": "Sri Ranjit M",
     "email": "sriranjitmohan26@gmail.com"
   },
+  "homepage": "https://github.com/sriranjit/glyphbill",
   "license": "MIT",
   "main": "main.js",
+  "glyphbillUpdate": {
+    "owner": "sriranjit",
+    "repo": "glyphbill"
+  },
   "scripts": {
     "start": "electron .",
     "dev": "GLYPHBILL_DEV_URL=http://localhost:5175 electron .",
-    "dist:linux": "electron-builder --linux",
-    "dist:win": "electron-builder --win"
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:win:store": "electron-builder --win appx --publish never"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -30,16 +36,44 @@
     "files": [
       "main.js",
       "preload.js",
-      "../app/dist/**/*",
-      "package.json"
+      "hotpatch.js",
+      "package.json",
+      {
+        "from": "../app/dist",
+        "to": "app-dist",
+        "filter": ["**/*"]
+      }
     ],
     "linux": {
       "target": ["AppImage", "deb"],
       "category": "Office",
-      "maintainer": "Sri Ranjit M <sriranjitmohan26@gmail.com>"
+      "synopsis": "White-label modular desktop billing & tailoring software",
+      "maintainer": "Sri Ranjit M <sriranjitmohan26@gmail.com>",
+      "desktop": {
+        "Name": "GlyphBill",
+        "Comment": "White-label modular desktop billing software",
+        "StartupWMClass": "glyphbill"
+      }
+    },
+    "appImage": {
+      "artifactName": "GlyphBill-${version}.${ext}"
+    },
+    "deb": {
+      "packageName": "glyphbill",
+      "artifactName": "glyphbill_${version}_${arch}.${ext}"
     },
     "win": {
-      "target": ["nsis", "portable"]
+      "target": ["nsis", "portable", "appx"]
+    },
+    "appx": {
+      "applicationId": "GlyphBill",
+      "identityName": "SriRanjitM.GlyphBill",
+      "publisherDisplayName": "Sri Ranjit M",
+      "displayName": "GlyphBill",
+      "backgroundColor": "transparent",
+      "minVersion": "10.0.17763.0",
+      "languages": ["en-US"],
+      "artifactName": "GlyphBill-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -47,7 +81,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "GlyphBill"
+      "shortcutName": "GlyphBill",
+      "artifactName": "GlyphBill-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "GlyphBill-Portable-${version}.${ext}"
     }
   }
 }

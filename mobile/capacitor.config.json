@@ -1,0 +1,15 @@
+{
+  "appId": "com.sriranjit.glyphbill",
+  "appName": "GlyphBill",
+  "webDir": "../app/dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#f7f6f2"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#ffffff"
+    }
+  }
+}

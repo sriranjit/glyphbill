@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Organization, SeedCatalogItem, UserProfile } from '../types/database';
 import { applyBrandBranding } from './branding';
 import { getSupabaseClient, loadConnectionConfig } from './connection';
+import { getPendingQueueCount } from './offlineDb';
 import { BUSINESS_PRESETS } from './presets';
 
 export type AppViewMode = 'loading' | 'unauthenticated' | 'needs_onboarding' | 'ready';
@@ -28,6 +29,8 @@ interface AppState {
   isPreviewMode: boolean;
   theme: 'light' | 'dark';
   activeNav: NavSection;
+  selectedInvoiceId: number | null;
+  pendingSyncCount: number;
   commandPaletteOpen: boolean;
   sidebarCollapsed: boolean;
   organization: Organization | null;
@@ -40,6 +43,8 @@ interface AppState {
   setTheme: (theme: 'light' | 'dark') => void;
   toggleTheme: () => void;
   setActiveNav: (nav: NavSection) => void;
+  openInvoiceDetail: (invoiceId: number | null) => void;
+  refreshSyncQueue: () => Promise<void>;
   setCommandPaletteOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   signIn: (email: string, password: string) => Promise<boolean>;
@@ -58,6 +63,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   isPreviewMode: false,
   theme: readInitialTheme(),
   activeNav: 'dashboard',
+  selectedInvoiceId: null,
+  pendingSyncCount: 0,
   commandPaletteOpen: false,
   sidebarCollapsed: false,
   organization: null,
@@ -78,7 +85,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     get().setTheme(next);
   },
 
-  setActiveNav: (nav) => set({ activeNav: nav }),
+  setActiveNav: (nav) => set({ activeNav: nav, selectedInvoiceId: null }),
+  openInvoiceDetail: (invoiceId) => set({ selectedInvoiceId: invoiceId }),
+  refreshSyncQueue: async () => {
+    const count = await getPendingQueueCount();
+    set({ pendingSyncCount: count });
+  },
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
 

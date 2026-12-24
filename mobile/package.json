@@ -1,0 +1,22 @@
+{
+  "name": "glyphbill-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GlyphBill Mobile — White-Label Modular Android Billing Companion",
+  "scripts": {
+    "sync": "cap sync android",
+    "copy": "cap copy android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/clipboard": "^6.0.2",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/filesystem": "^6.0.2",
+    "@capacitor/share": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4"
+  }
+}

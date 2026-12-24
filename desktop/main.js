@@ -3,12 +3,15 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const PKG = require('./package.json');
+const { createHotPatchManager } = require('./hotpatch');
 
 const DEV_URL = process.env.GLYPHBILL_DEV_URL || '';
 const CONNECTION_FILE = () => path.join(app.getPath('userData'), 'connection.enc');
 const BACKUPS_DIR = () => path.join(app.getPath('documents'), 'GlyphBill-Backups');
 
 let mainWindow = null;
+let hotPatch = null;
 
 function atomicWriteFileSync(targetPath, data) {
   const dir = path.dirname(targetPath);
@@ -40,11 +43,24 @@ function createWindow() {
     }
   });
 
+  hotPatch = createHotPatchManager({ userDataDir: app.getPath('userData'), appVersion: PKG.version });
+  const patchedIndex = hotPatch.getActiveDistIndex();
+  const packagedIndex = path.join(__dirname, 'app-dist', 'index.html');
+  const devBuiltIndex = path.join(__dirname, '..', 'app', 'dist', 'index.html');
+
   if (DEV_URL) {
     mainWindow.loadURL(DEV_URL);
+  } else if (patchedIndex) {
+    mainWindow.loadFile(patchedIndex);
+  } else if (fs.existsSync(packagedIndex)) {
+    mainWindow.loadFile(packagedIndex);
   } else {
-    mainWindow.loadFile(path.join(__dirname, '..', 'app', 'dist', 'index.html'));
+    mainWindow.loadFile(devBuiltIndex);
   }
+
+  mainWindow.webContents.once('did-finish-load', () => {
+    if (hotPatch) hotPatch.markBootHealthy();
+  });
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -127,4 +143,9 @@ ipcMain.handle('shell:openExternal', (_e, url) => {
   const safe = String(url || '');
   if (/^https?:\/\//i.test(safe)) return shell.openExternal(safe);
   return false;
+});
+
+ipcMain.handle('updates:check', () => {
+  if (!hotPatch) return { ok: false, error: 'Updater unavailable' };
+  return hotPatch.checkForUpdates();
 });

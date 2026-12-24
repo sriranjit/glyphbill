@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld('glyphbillDesktop', {
   openBackupFolder: () => ipcRenderer.invoke('backup:openFolder'),
   printCurrent: () => ipcRenderer.invoke('print:current'),
   printPdf: (defaultName) => ipcRenderer.invoke('print:pdf', { defaultName }),
-  openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url)
+  openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  checkUpdates: () => ipcRenderer.invoke('updates:check')
 });

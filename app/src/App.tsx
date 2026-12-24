@@ -1,30 +1,34 @@
 import { useEffect } from 'react';
 import { AppShell } from './components/AppShell';
+import { flushOfflineQueue } from './core/dataService';
 import { useAppStore } from './core/store';
+import { AnalyticsView } from './features/analytics/AnalyticsView';
 import { LoginScreen } from './features/auth/LoginScreen';
-import { DashboardOverview } from './features/dashboard/DashboardOverview';
+import { NewBillView } from './features/billing/NewBillView';
+import { CatalogView } from './features/catalog/CatalogView';
+import { CustomersView } from './features/customers/CustomersView';
+import { ActiveDashboardView } from './features/dashboard/ActiveDashboardView';
+import { HistoryView } from './features/history/HistoryView';
 import { SetupWizard } from './features/onboarding/SetupWizard';
+import { InvoiceDetailView } from './features/orders/InvoiceDetailView';
 import { BrandingSettings } from './features/settings/BrandingSettings';
-
-function PhasePlaceholder({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="gb-card p-8 space-y-2">
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="text-sm max-w-xl" style={{ color: 'var(--fg-secondary)' }}>
-        {description}
-      </p>
-    </div>
-  );
-}
 
 export default function App() {
   const mode = useAppStore((s) => s.mode);
   const activeNav = useAppStore((s) => s.activeNav);
+  const selectedInvoiceId = useAppStore((s) => s.selectedInvoiceId);
   const initialize = useAppStore((s) => s.initialize);
+  const refreshSyncQueue = useAppStore((s) => s.refreshSyncQueue);
 
   useEffect(() => {
     void initialize();
-  }, [initialize]);
+    void refreshSyncQueue();
+    const onOnline = () => {
+      void flushOfflineQueue();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [initialize, refreshSyncQueue]);
 
   if (mode === 'loading') {
     return (
@@ -47,37 +51,18 @@ export default function App() {
 
   return (
     <AppShell>
-      {activeNav === 'dashboard' && <DashboardOverview />}
-      {activeNav === 'settings' && <BrandingSettings />}
-      {activeNav === 'new_bill' && (
-        <PhasePlaceholder
-          title="New Bill & Order Booking (Phase 2)"
-          description="Unified fast POS checkout & multi-garment tailoring booking with garment-smart measurement templates, add-ons, advances, and atomic create_bill_atomic RPC."
-        />
-      )}
-      {activeNav === 'customers' && (
-        <PhasePlaceholder
-          title="Customers & Measurement Profiles (Phase 2)"
-          description="Instant Name/Phone CRM search, multi-profile family measurements, customer balance ledger, and order history."
-        />
-      )}
-      {activeNav === 'catalog' && (
-        <PhasePlaceholder
-          title="Catalog, Rates & Stock (Phase 2)"
-          description="Admin management for garments, retail items, custom order prefixes, stock quantities, and measurement field templates."
-        />
-      )}
-      {activeNav === 'history' && (
-        <PhasePlaceholder
-          title="Completed & Delivered History (Phase 2)"
-          description="Paginated searchable archive of delivered orders, paid invoices, and quick reprint / WhatsApp share actions."
-        />
-      )}
-      {activeNav === 'analytics' && (
-        <PhasePlaceholder
-          title="Admin Analytics & Day-End Cash Book (Phase 3)"
-          description="Revenue breakdown by Cash/UPI/Card, pending receivables, top items, Excel export, and automated encrypted Desktop backups."
-        />
+      {selectedInvoiceId !== null ? (
+        <InvoiceDetailView invoiceId={selectedInvoiceId} />
+      ) : (
+        <>
+          {activeNav === 'dashboard' && <ActiveDashboardView />}
+          {activeNav === 'new_bill' && <NewBillView />}
+          {activeNav === 'customers' && <CustomersView />}
+          {activeNav === 'catalog' && <CatalogView />}
+          {activeNav === 'history' && <HistoryView />}
+          {activeNav === 'analytics' && <AnalyticsView />}
+          {activeNav === 'settings' && <BrandingSettings />}
+        </>
       )}
     </AppShell>
   );

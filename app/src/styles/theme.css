@@ -204,3 +204,16 @@ a:focus-visible {
   background: var(--bg-hover);
   color: var(--fg-primary);
 }
+
+/* Vector Print Mode — hide app chrome cleanly */
+@media print {
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
+

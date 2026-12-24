@@ -4,6 +4,7 @@ import { encodeSetupCode, loadConnectionConfig } from '../../core/connection';
 import { BRAND_SWATCHES } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import type { EnabledModules } from '../../types/database';
+import { StaffManagementPanel } from './StaffManagementPanel';
 
 function compressLogo(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -89,7 +90,7 @@ export function BrandingSettings() {
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Branding &amp; Workspace Settings</h1>
@@ -98,7 +99,7 @@ export function BrandingSettings() {
           </p>
         </div>
 
-        <button type="submit" disabled={saving} className="gb-btn gb-btn-primary">
+        <button type="submit" form="branding-settings-form" disabled={saving} className="gb-btn gb-btn-primary">
           <Save size={16} />
           {saving ? 'Saving…' : 'Save Changes'}
         </button>
@@ -118,7 +119,7 @@ export function BrandingSettings() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Branding & Details */}
-        <section className="gb-card space-y-5 p-6 lg:col-span-7">
+        <form id="branding-settings-form" onSubmit={handleSave} className="gb-card space-y-5 p-6 lg:col-span-7">
           <h2 className="text-base font-semibold">White-Label Identity</h2>
 
           <div className="flex flex-wrap items-center gap-4">
@@ -226,7 +227,7 @@ export function BrandingSettings() {
               />
             </div>
           </div>
-        </section>
+        </form>
 
         {/* Right Column: Modules + Device Pairing Code */}
         <div className="space-y-6 lg:col-span-5">
@@ -291,8 +292,10 @@ export function BrandingSettings() {
               </p>
             )}
           </section>
+
+          <StaffManagementPanel />
         </div>
       </div>
-    </form>
+    </div>
   );
 }
