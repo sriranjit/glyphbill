@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Ban,
   Check,
   CheckCircle2,
   CreditCard,
   Flame,
   MessageCircle,
   Printer,
+  RotateCcw,
   Ruler,
   Save,
   Scissors,
 } from 'lucide-react';
 import {
+  cancelInvoice,
   getInvoiceDetail,
   recordPayment,
   updateItemAddonsAndCharges,
@@ -20,6 +23,7 @@ import {
 import { formatMoney } from '../../core/numberToWords';
 import { DEFAULT_TAILORING_ADDONS, DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
+import { blockInvalidNumberKeys, validateMoney } from '../../core/validation';
 import type {
   AddonSelection,
   Invoice,
@@ -39,22 +43,30 @@ const WORK_STEPS: { id: WorkStatus; label: string }[] = [
 
 export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
   const org = useAppStore((s) => s.organization);
+  const profile = useAppStore((s) => s.profile);
   const openInvoiceDetail = useAppStore((s) => s.openInvoiceDetail);
+  const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  // Payment form
+  // Payment / Refund form
+  const [paymentAction, setPaymentAction] = useState<'collect' | 'refund'>('collect');
   const [payAmt, setPayAmt] = useState('');
+  const [payErr, setPayErr] = useState<string | null>(null);
   const [payMode, setPayMode] = useState<PaymentMode>('upi');
   const [payRef, setPayRef] = useState('');
+
+  // Inline Cancel confirmation (Admin only)
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   // Editable item add-ons drawer state
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [editUnitPrice, setEditUnitPrice] = useState(0);
   const [editAddons, setEditAddons] = useState<Record<string, AddonSelection>>({});
+  const [chargeErr, setChargeErr] = useState<string | null>(null);
 
   // Print Modal state
   const [printRequest, setPrintRequest] = useState<{ kind: PrintDocKind; item?: InvoiceItem } | null>(null);
@@ -64,7 +76,8 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     try {
       const data = await getInvoiceDetail(invoiceId);
       setInvoice(data);
-      if (data && data.balance_due > 0) {
+      if (data && data.balance_due > 0 && data.status !== 'cancelled') {
+        setPaymentAction('collect');
         setPayAmt(String(data.balance_due));
       } else {
         setPayAmt('');
@@ -87,6 +100,8 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
   const addonCatalog =
     org.addon_catalog.length > 0 ? org.addon_catalog : DEFAULT_TAILORING_ADDONS;
 
+  const isCancelled = invoice?.status === 'cancelled';
+
   const handleStatusStep = async (item: InvoiceItem, status: WorkStatus) => {
     setBusy(true);
     setFeedback(null);
@@ -101,25 +116,75 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     }
   };
 
-  const handleCollectPayment = async (e: React.FormEvent) => {
+  const handleCancelInvoice = async () => {
+    if (!invoice || !isAdmin) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const updated = await cancelInvoice(invoice.id);
+      setInvoice(updated);
+      setConfirmCancel(false);
+      setEditingItemId(null);
+      setFeedback({ kind: 'ok', text: `Invoice ${invoice.invoice_no} has been cancelled.` });
+    } catch (err) {
+      setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Cancellation failed' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invoice) return;
+    setPayErr(null);
+
     const amt = parseFloat(payAmt);
-    if (!amt || amt <= 0) return;
+    const maxLimit = paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due;
+    const baseErr = validateMoney(amt, {
+      min: 0.01,
+      max: maxLimit,
+      label: paymentAction === 'refund' ? 'Refund amount' : 'Payment amount',
+    });
+    if (baseErr) {
+      setPayErr(
+        amt > maxLimit
+          ? paymentAction === 'refund'
+            ? `Refund cannot exceed total paid (${formatMoney(invoice.paid_amount, org.currency_symbol)}).`
+            : `Amount cannot exceed remaining balance due (${formatMoney(invoice.balance_due, org.currency_symbol)}).`
+          : baseErr,
+      );
+      return;
+    }
+
     setBusy(true);
     setFeedback(null);
     try {
       const updated = await recordPayment({
         invoice_id: invoice.id,
-        amount: amt,
+        amount: Number(amt.toFixed(2)),
         payment_mode: payMode,
-        payment_type: amt >= invoice.balance_due ? 'final' : 'partial',
+        payment_type:
+          paymentAction === 'refund'
+            ? 'refund'
+            : amt >= invoice.balance_due - 0.01
+              ? 'final'
+              : 'partial',
         reference_no: payRef.trim(),
       });
       setInvoice(updated);
-      setPayAmt(updated.balance_due > 0 ? String(updated.balance_due) : '');
+      setPayAmt(
+        paymentAction === 'collect' && updated.balance_due > 0
+          ? String(updated.balance_due)
+          : '',
+      );
       setPayRef('');
-      setFeedback({ kind: 'ok', text: `Recorded ${formatMoney(amt, org.currency_symbol)} via ${payMode.toUpperCase()}.` });
+      setFeedback({
+        kind: 'ok',
+        text:
+          paymentAction === 'refund'
+            ? `Issued refund of ${formatMoney(amt, org.currency_symbol)} via ${payMode.toUpperCase()}.`
+            : `Recorded ${formatMoney(amt, org.currency_symbol)} via ${payMode.toUpperCase()}.`,
+      });
     } catch (err) {
       setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Payment failed' });
     } finally {
@@ -137,11 +202,28 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     });
     setEditUnitPrice(Number(item.unit_price) || 0);
     setEditAddons(merged);
+    setChargeErr(null);
     setEditingItemId(item.id);
   };
 
   const handleSaveCharges = async (item: InvoiceItem) => {
+    const rateErr = validateMoney(editUnitPrice, { min: 0, label: 'Base rate' });
+    if (rateErr) {
+      setChargeErr(rateErr);
+      return;
+    }
+    for (const [, v] of Object.entries(editAddons)) {
+      if (v.needed) {
+        const aErr = validateMoney(v.charge, { min: 0, label: v.label || 'Add-on' });
+        if (aErr) {
+          setChargeErr(aErr);
+          return;
+        }
+      }
+    }
+
     setBusy(true);
+    setChargeErr(null);
     setFeedback(null);
     try {
       const updated = await updateItemAddonsAndCharges(item, editAddons, item.custom_charges || [], editUnitPrice);
@@ -193,9 +275,13 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
     );
   }
 
+  const canCollect = !isCancelled && invoice.balance_due > 0;
+  const canRefund = isAdmin && invoice.paid_amount > 0;
+  const showPaymentCard = canCollect || canRefund;
+
   return (
-    <div className="space-y-6">
-      {/* Header & Print / WhatsApp Toolbar */}
+    <div className="space-y-5">
+      {/* Header & Print / WhatsApp / Admin Cancel Toolbar */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <button
@@ -204,32 +290,41 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
             className="gb-btn gb-btn-secondary p-2 mt-0.5"
             aria-label="Back to list"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={15} />
           </button>
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-tight tabular">{invoice.invoice_no}</h1>
-              <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize"
-                style={{
-                  backgroundColor:
-                    invoice.payment_status === 'paid'
-                      ? 'var(--success-soft)'
-                      : invoice.payment_status === 'partial'
-                        ? 'var(--warning-soft)'
-                        : 'var(--danger-soft)',
-                  color:
-                    invoice.payment_status === 'paid'
-                      ? 'var(--success)'
-                      : invoice.payment_status === 'partial'
-                        ? 'var(--warning)'
-                        : 'var(--danger)',
-                }}
-              >
-                {invoice.payment_status}
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold tracking-tight tabular">{invoice.invoice_no}</h1>
+              {isCancelled ? (
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase"
+                  style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+                >
+                  Cancelled
+                </span>
+              ) : (
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize"
+                  style={{
+                    backgroundColor:
+                      invoice.payment_status === 'paid'
+                        ? 'var(--success-soft)'
+                        : invoice.payment_status === 'partial'
+                          ? 'var(--warning-soft)'
+                          : 'var(--danger-soft)',
+                    color:
+                      invoice.payment_status === 'paid'
+                        ? 'var(--success)'
+                        : invoice.payment_status === 'partial'
+                          ? 'var(--warning)'
+                          : 'var(--danger)',
+                  }}
+                >
+                  {invoice.payment_status}
+                </span>
+              )}
             </div>
-            <p className="mt-0.5 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-secondary)' }}>
               <strong>{invoice.customer_name_snapshot}</strong>
               {invoice.customer_mobile_snapshot ? ` · ${invoice.customer_mobile_snapshot}` : ''} · Billed {invoice.invoice_date}
               {invoice.due_date ? ` · Due ${invoice.due_date}` : ''}
@@ -264,7 +359,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
             <MessageCircle size={14} />
             WhatsApp Bill
           </button>
-          {org.enabled_modules.tailoring && (
+          {org.enabled_modules.tailoring && !isCancelled && (
             <button
               type="button"
               onClick={() => openWhatsApp('ready')}
@@ -274,12 +369,50 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
               Ready Alert
             </button>
           )}
+          {isAdmin && !isCancelled && (
+            <button
+              type="button"
+              onClick={() => setConfirmCancel((v) => !v)}
+              className="gb-btn gb-btn-secondary text-xs"
+              style={{ color: 'var(--danger)' }}
+            >
+              <Ban size={14} />
+              Cancel Bill
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Inline Admin Cancellation Confirmation */}
+      {confirmCancel && isAdmin && !isCancelled && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs"
+          style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--danger)', color: 'var(--danger)' }}
+        >
+          <div>
+            <strong>Cancel {invoice.invoice_no}?</strong> All open items will be marked cancelled and tracked retail stock will be restored.
+            {invoice.paid_amount > 0 && ' You can still issue a refund in the payment panel below.'}
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setConfirmCancel(false)} className="gb-btn gb-btn-secondary py-1 text-xs">
+              Keep Active
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleCancelInvoice()}
+              className="gb-btn py-1 text-xs"
+              style={{ backgroundColor: 'var(--danger)', color: '#fff' }}
+            >
+              Confirm Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {feedback && (
         <div
-          className="rounded-lg px-4 py-2.5 text-sm font-medium"
+          className="rounded-lg px-4 py-2.5 text-xs font-medium"
           style={{
             backgroundColor: feedback.kind === 'ok' ? 'var(--success-soft)' : 'var(--danger-soft)',
             color: feedback.kind === 'ok' ? 'var(--success)' : 'var(--danger)',
@@ -289,7 +422,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         {/* Left: Items, Workflow Stepper, Measurements & Add-on Billing */}
         <div className="space-y-4 lg:col-span-8">
           {(invoice.items || []).map((item) => {
@@ -310,10 +443,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                           {item.item_order_no}
                         </span>
                       )}
-                      <h2 className="text-base font-semibold">
+                      <h2 className="text-sm font-semibold">
                         {item.item_name} <span className="tabular font-normal" style={{ color: 'var(--fg-muted)' }}>× {item.quantity}</span>
                       </h2>
-                      {item.is_urgent && (
+                      {item.is_urgent && !isCancelled && (
                         <span
                           className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                           style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
@@ -330,10 +463,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="tabular text-base font-semibold">
+                    <span className="tabular text-sm font-semibold">
                       {formatMoney(item.line_total, org.currency_symbol)}
                     </span>
-                    {isCustomJob && org.enabled_modules.job_slip && (
+                    {isCustomJob && org.enabled_modules.job_slip && !isCancelled && (
                       <button
                         type="button"
                         onClick={() => setPrintRequest({ kind: 'job_slip', item })}
@@ -343,7 +476,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                         Job Slip
                       </button>
                     )}
-                    {isCustomJob && (
+                    {isCustomJob && !isCancelled && (
                       <button
                         type="button"
                         onClick={() =>
@@ -358,7 +491,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                 </div>
 
                 {/* One-Click Tailoring / Workshop Status Stepper */}
-                {isCustomJob && (
+                {isCustomJob && !isCancelled && (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {WORK_STEPS.map((st, idx) => {
                       const currentIdx = WORK_STEPS.findIndex((w) => w.id === item.work_status);
@@ -413,19 +546,24 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                 )}
 
                 {/* Inline Add-on & Charge Editor */}
-                {editingItemId === item.id && (
+                {editingItemId === item.id && !isCancelled && (
                   <div
                     className="rounded-xl border p-4 space-y-3"
                     style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-subtle)' }}
                   >
+                    {chargeErr && <p className="gb-field-error">{chargeErr}</p>}
                     <div className="flex items-center justify-between gap-3">
                       <label className="text-xs font-semibold">Base Stitching / Service Rate</label>
                       <input
                         type="number"
                         min={0}
                         step="0.01"
+                        onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
                         value={editUnitPrice}
-                        onChange={(e) => setEditUnitPrice(parseFloat(e.target.value) || 0)}
+                        onChange={(e) => {
+                          setEditUnitPrice(e.target.value === '' ? 0 : parseFloat(e.target.value));
+                          setChargeErr(null);
+                        }}
                         className="gb-input tabular w-32 py-1 text-right text-xs"
                       />
                     </div>
@@ -453,14 +591,17 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                           <input
                             type="number"
                             min={0}
+                            step="1"
                             disabled={!val.needed}
+                            onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
                             value={val.charge}
-                            onChange={(e) =>
+                            onChange={(e) => {
                               setEditAddons((prev) => ({
                                 ...prev,
-                                [key]: { ...val, charge: parseFloat(e.target.value) || 0 },
-                              }))
-                            }
+                                [key]: { ...val, charge: Math.max(0, parseFloat(e.target.value) || 0) },
+                              }));
+                              setChargeErr(null);
+                            }}
                             className="gb-input tabular w-20 py-1 text-right text-xs"
                           />
                         </div>
@@ -516,10 +657,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
           })}
         </div>
 
-        {/* Right: Financial Summary & Payment Collection */}
+        {/* Right: Financial Summary & Payment / Refund Collection */}
         <aside className="space-y-4 lg:col-span-4">
           <div className="gb-card p-5 space-y-3">
-            <h2 className="text-base font-semibold">Payment Summary</h2>
+            <h2 className="text-sm font-semibold">Payment Summary</h2>
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between">
                 <span style={{ color: 'var(--fg-secondary)' }}>Subtotal</span>
@@ -558,54 +699,149 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
             </div>
           </div>
 
-          {/* Record Balance / Partial Payment */}
-          {invoice.balance_due > 0 && (
-            <form onSubmit={handleCollectPayment} className="gb-card p-5 space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <CreditCard size={15} style={{ color: 'var(--accent)' }} />
-                Collect Payment
-              </h3>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Amount ({org.currency_symbol})</label>
-                <input
-                  type="number"
-                  min={0.01}
-                  step="0.01"
-                  required
-                  value={payAmt}
-                  onChange={(e) => setPayAmt(e.target.value)}
-                  className="gb-input tabular"
-                />
+          {/* Record Balance Payment / Admin Refund */}
+          {showPaymentCard && (
+            <form onSubmit={handleSubmitPayment} noValidate className="gb-card p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  {paymentAction === 'refund' ? (
+                    <RotateCcw size={15} style={{ color: 'var(--danger)' }} />
+                  ) : (
+                    <CreditCard size={15} style={{ color: 'var(--accent)' }} />
+                  )}
+                  {paymentAction === 'refund' ? 'Issue Refund (Admin)' : 'Collect Payment'}
+                </h3>
+
+                {canCollect && canRefund && (
+                  <div className="flex rounded-md border p-0.5 text-[11px]" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentAction('collect');
+                        setPayAmt(String(invoice.balance_due));
+                        setPayErr(null);
+                      }}
+                      className="rounded px-2 py-0.5 border-0 cursor-pointer"
+                      style={{
+                        backgroundColor: paymentAction === 'collect' ? 'var(--bg-surface)' : 'transparent',
+                        color: paymentAction === 'collect' ? 'var(--fg-primary)' : 'var(--fg-muted)',
+                      }}
+                    >
+                      Collect
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentAction('refund');
+                        setPayAmt(String(invoice.paid_amount));
+                        setPayErr(null);
+                      }}
+                      className="rounded px-2 py-0.5 border-0 cursor-pointer"
+                      style={{
+                        backgroundColor: paymentAction === 'refund' ? 'var(--bg-surface)' : 'transparent',
+                        color: paymentAction === 'refund' ? 'var(--danger)' : 'var(--fg-muted)',
+                      }}
+                    >
+                      Refund
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {(['cash', 'upi', 'card', 'bank'] as PaymentMode[]).map((m) => (
+
+              {!canCollect && canRefund && paymentAction !== 'refund' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentAction('refund');
+                    setPayAmt(String(invoice.paid_amount));
+                    setPayErr(null);
+                  }}
+                  className="gb-btn gb-btn-secondary w-full text-xs"
+                  style={{ color: 'var(--danger)' }}
+                >
+                  <RotateCcw size={14} />
+                  Issue Refund (Max {formatMoney(invoice.paid_amount, org.currency_symbol)})
+                </button>
+              ) : (
+                <>
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="text-xs font-medium">
+                        Amount ({org.currency_symbol})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPayAmt(
+                            String(paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due),
+                          );
+                          setPayErr(null);
+                        }}
+                        className="text-[11px] font-medium underline bg-transparent border-0 cursor-pointer"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        Max ({formatMoney(paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due, org.currency_symbol)})
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      min={0.01}
+                      max={paymentAction === 'refund' ? invoice.paid_amount : invoice.balance_due}
+                      step="0.01"
+                      onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                      value={payAmt}
+                      onChange={(e) => {
+                        setPayAmt(e.target.value);
+                        setPayErr(null);
+                      }}
+                      className={`gb-input tabular ${payErr ? 'gb-input-error' : ''}`}
+                    />
+                    {payErr && <p className="gb-field-error">{payErr}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(['cash', 'upi', 'card', 'bank'] as PaymentMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setPayMode(m)}
+                        className="rounded-lg border py-1.5 text-xs font-medium uppercase cursor-pointer"
+                        style={{
+                          backgroundColor: payMode === m ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                          borderColor: payMode === m ? 'var(--accent)' : 'var(--border)',
+                          color: payMode === m ? 'var(--accent)' : 'var(--fg-secondary)',
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+
+                  {payMode !== 'cash' && (
+                    <input
+                      maxLength={64}
+                      value={payRef}
+                      onChange={(e) => setPayRef(e.target.value)}
+                      placeholder="UPI UTR / Reference # (optional)"
+                      className="gb-input tabular text-xs"
+                    />
+                  )}
+
                   <button
-                    key={m}
-                    type="button"
-                    onClick={() => setPayMode(m)}
-                    className="rounded-lg border py-1.5 text-xs font-medium uppercase cursor-pointer"
-                    style={{
-                      backgroundColor: payMode === m ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                      borderColor: payMode === m ? 'var(--accent)' : 'var(--border)',
-                      color: payMode === m ? 'var(--accent)' : 'var(--fg-secondary)',
-                    }}
+                    type="submit"
+                    disabled={busy}
+                    className="gb-btn w-full py-2 text-xs"
+                    style={
+                      paymentAction === 'refund'
+                        ? { backgroundColor: 'var(--danger)', color: '#fff' }
+                        : { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                    }
                   >
-                    {m}
+                    {paymentAction === 'refund' ? <RotateCcw size={14} /> : <CheckCircle2 size={15} />}
+                    {busy ? 'Saving…' : paymentAction === 'refund' ? 'Record Refund' : 'Record Payment'}
                   </button>
-                ))}
-              </div>
-              {payMode !== 'cash' && (
-                <input
-                  value={payRef}
-                  onChange={(e) => setPayRef(e.target.value)}
-                  placeholder="UPI UTR / Reference # (optional)"
-                  className="gb-input tabular text-xs"
-                />
+                </>
               )}
-              <button type="submit" disabled={busy} className="gb-btn gb-btn-primary w-full py-2 text-xs">
-                <CheckCircle2 size={15} />
-                {busy ? 'Recording…' : 'Record Payment'}
-              </button>
             </form>
           )}
 

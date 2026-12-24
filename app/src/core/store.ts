@@ -3,7 +3,7 @@ import type { Organization, SeedCatalogItem, UserProfile } from '../types/databa
 import { applyBrandBranding } from './branding';
 import { getSupabaseClient } from './connection';
 import { getPendingQueueCount } from './offlineDb';
-import { BUSINESS_PRESETS } from './presets';
+import { BUSINESS_PRESETS, DEFAULT_TAILORING_ADDONS, DEFAULT_TAILORING_MEASUREMENTS } from './presets';
 
 export type AppViewMode = 'loading' | 'unauthenticated' | 'needs_onboarding' | 'ready';
 export type NavSection =
@@ -13,14 +13,122 @@ export type NavSection =
   | 'catalog'
   | 'history'
   | 'analytics'
-  | 'settings'
-  | 'tenants';
+  | 'settings';
 
 const THEME_KEY = 'glyphbill.theme.v1';
-const PREVIEW_ORG_KEY = 'glyphbill.preview.org.v1';
-const PREVIEW_ITEMS_KEY = 'glyphbill.preview.items.v1';
+const LOCAL_ORGS_KEY = 'glyphbill.local.orgs.v1';
+const LOCAL_USERS_KEY = 'glyphbill.local.users.v1';
+const LOCAL_ACTIVE_ORG_KEY = 'glyphbill.local.active_org.v1';
+const LOCAL_ACTIVE_USER_KEY = 'glyphbill.local.active_user.v1';
+const FORCE_CLOUD_KEY = 'glyphbill.force_cloud.v1';
 
-// Default to Dark Theme — exact match to GlyphBook
+export interface LocalAccount extends UserProfile {
+  email: string;
+  password?: string;
+}
+
+export const DEFAULT_DAZZLING_CHARM_ORG: Organization = {
+  id: 'local-dazzling-charm',
+  slug: 'dazzling-charm',
+  name: 'Dazzling Charm',
+  tagline: 'Ladies Designer · Since 1990',
+  owner_name: 'Manikandan Madhavan',
+  address: 'Municipal Complex, Old Bus Stand, Mysore Trunk Road, Sathyamangalam - 638402',
+  phone: '8072147037',
+  email: 'dazzlingcharm01@gmail.com',
+  upi_id: '8072147037@upi',
+  upi_name: 'Dazzling Charm',
+  gstin: '',
+  currency_symbol: '₹',
+  currency_code: 'INR',
+  brand_color: '#5B4EE6',
+  logo_url: './dazzling-charm-logo.png',
+  signature_url: '',
+  invoice_footer: 'Thank you for choosing Dazzling Charm! Goods once stitched cannot be exchanged.',
+  business_preset: 'tailoring',
+  enabled_modules: {
+    tailoring: true,
+    inventory: false,
+    gst: false,
+    thermal_print: true,
+    job_slip: true,
+  },
+  numbering_config: {
+    mode: 'per_item',
+    invoice_prefix: 'DC',
+    next_invoice_seq: 1003,
+    order_prefix: 'ORD',
+    next_order_seq: 1005,
+    customer_prefix: 'C',
+    next_customer_seq: 1003,
+  },
+  gst_config: {
+    enabled: false,
+    default_rate: 5,
+    inclusive: false,
+  },
+  addon_catalog: DEFAULT_TAILORING_ADDONS,
+  measurement_catalog: DEFAULT_TAILORING_MEASUREMENTS,
+  workflow_stages: ['accepted', 'cutting', 'stitching', 'ready', 'delivered'],
+  staff_permissions: {
+    can_view_history: true,
+    max_discount_pct: 10,
+  },
+  is_active: true,
+  created_at: new Date().toISOString(),
+};
+
+export const DEFAULT_LOCAL_ADMIN: LocalAccount = {
+  id: 'local-admin-1',
+  org_id: DEFAULT_DAZZLING_CHARM_ORG.id,
+  full_name: 'Manikandan Madhavan',
+  username: 'admin',
+  email: 'admin@dazzlingcharm.com',
+  role: 'admin',
+  is_active: true,
+  created_at: new Date().toISOString(),
+};
+
+export function loadLocalOrgs(): Organization[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_ORGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Organization[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // fallback
+  }
+  const initial = [DEFAULT_DAZZLING_CHARM_ORG];
+  localStorage.setItem(LOCAL_ORGS_KEY, JSON.stringify(initial));
+  return initial;
+}
+
+export function saveLocalOrgs(orgs: Organization[]) {
+  localStorage.setItem(LOCAL_ORGS_KEY, JSON.stringify(orgs));
+}
+
+export function loadLocalUsers(): LocalAccount[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_USERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as LocalAccount[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((u) => (u.id === 'local-admin-1' ? { ...u, role: 'admin' } : u));
+      }
+    }
+  } catch {
+    // fallback
+  }
+  const initial = [DEFAULT_LOCAL_ADMIN];
+  localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(initial));
+  return initial;
+}
+
+export function saveLocalUsers(users: LocalAccount[]) {
+  localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
+}
+
 function readInitialTheme(): 'light' | 'dark' {
   const saved = localStorage.getItem(THEME_KEY);
   return saved === 'light' ? 'light' : 'dark';
@@ -48,6 +156,8 @@ interface AppState {
   refreshSyncQueue: () => Promise<void>;
   setCommandPaletteOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  enterLocalWorkspace: (opts?: { orgId?: string; userId?: string }) => void;
+  switchToCloudLogin: () => void;
   signIn: (email: string, password: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   completeOnboarding: (payload: {
@@ -90,17 +200,67 @@ export const useAppStore = create<AppState>((set, get) => ({
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
 
+  enterLocalWorkspace: (opts) => {
+    localStorage.removeItem(FORCE_CLOUD_KEY);
+    const theme = get().theme;
+    const orgs = loadLocalOrgs();
+    const users = loadLocalUsers();
+
+    const targetOrgId = opts?.orgId || localStorage.getItem(LOCAL_ACTIVE_ORG_KEY) || orgs[0].id;
+    const org = orgs.find((o) => o.id === targetOrgId) || orgs[0];
+    localStorage.setItem(LOCAL_ACTIVE_ORG_KEY, org.id);
+
+    const orgUsers = users.filter((u) => u.org_id === org.id && u.is_active);
+    const targetUserId = opts?.userId || localStorage.getItem(LOCAL_ACTIVE_USER_KEY);
+    const activeUser =
+      users.find((u) => u.id === targetUserId && u.org_id === org.id && u.is_active) ||
+      orgUsers[0] ||
+      users[0];
+    localStorage.setItem(LOCAL_ACTIVE_USER_KEY, activeUser.id);
+
+    applyBrandBranding({ businessName: org.name, theme });
+    set({
+      mode: 'ready',
+      isPreviewMode: true,
+      organization: org,
+      profile: activeUser,
+      activeNav: 'dashboard',
+      selectedInvoiceId: null,
+      authError: null,
+    });
+  },
+
+  switchToCloudLogin: () => {
+    localStorage.setItem(FORCE_CLOUD_KEY, '1');
+    applyBrandBranding({ theme: get().theme });
+    set({
+      mode: 'unauthenticated',
+      isPreviewMode: false,
+      organization: null,
+      profile: null,
+      activeNav: 'dashboard',
+      selectedInvoiceId: null,
+      authError: null,
+    });
+  },
+
   initialize: async () => {
     const theme = get().theme;
     applyBrandBranding({ theme });
 
+    // In local development, launch directly into Dazzling Charm workspace with full Admin access
+    const isLocalHost =
+      import.meta.env.DEV ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+    if (isLocalHost && localStorage.getItem(FORCE_CLOUD_KEY) !== '1') {
+      get().enterLocalWorkspace();
+      return;
+    }
+
     const supabase = getSupabaseClient();
     if (!supabase) {
-      set({
-        mode: 'unauthenticated',
-        isPreviewMode: false,
-        authError: 'Supabase credentials are missing in app/.env.',
-      });
+      get().enterLocalWorkspace();
       return;
     }
 
@@ -166,14 +326,35 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   signIn: async (email, password) => {
     set({ authError: null });
+    const cleanEmail = email.trim().toLowerCase();
+
+    // Also allow signing into any locally created account when on localhost
+    if (import.meta.env.DEV) {
+      const localUsers = loadLocalUsers();
+      const hit = localUsers.find(
+        (u) =>
+          u.email.toLowerCase() === cleanEmail &&
+          (!u.password || u.password === password),
+      );
+      if (hit) {
+        if (!hit.is_active) {
+          set({ authError: 'This user account is disabled.' });
+          return false;
+        }
+        get().enterLocalWorkspace({ orgId: hit.org_id, userId: hit.id });
+        return true;
+      }
+    }
+
     const supabase = getSupabaseClient();
     if (!supabase) {
       set({ authError: 'Cloud server is not configured.' });
       return false;
     }
 
+    localStorage.setItem(FORCE_CLOUD_KEY, '1');
     const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
+      email: cleanEmail,
       password,
     });
     if (error) {
@@ -189,6 +370,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (supabase && !get().isPreviewMode) {
       await supabase.auth.signOut();
     }
+    localStorage.setItem(FORCE_CLOUD_KEY, '1');
     applyBrandBranding({ theme: get().theme });
     set({
       mode: 'unauthenticated',
@@ -204,22 +386,28 @@ export const useAppStore = create<AppState>((set, get) => ({
   completeOnboarding: async ({ org, adminName, seedItems }) => {
     const theme = get().theme;
     if (get().isPreviewMode) {
-      const localOrg: Organization = { ...org, id: 'preview-org-1', is_active: true };
-      localStorage.setItem(PREVIEW_ORG_KEY, JSON.stringify(localOrg));
-      localStorage.setItem(PREVIEW_ITEMS_KEY, JSON.stringify(seedItems));
+      const orgs = loadLocalOrgs();
+      const localOrg: Organization = { ...org, id: `local-org-${Date.now()}`, is_active: true };
+      saveLocalOrgs([localOrg, ...orgs]);
+      const users = loadLocalUsers();
+      const newAdmin: LocalAccount = {
+        id: `local-admin-${Date.now()}`,
+        org_id: localOrg.id,
+        full_name: adminName || localOrg.owner_name || 'Owner',
+        username: 'admin',
+        email: localOrg.email || 'admin@business.com',
+        role: 'admin',
+        is_active: true,
+      };
+      saveLocalUsers([newAdmin, ...users]);
+      localStorage.setItem(LOCAL_ACTIVE_ORG_KEY, localOrg.id);
+      localStorage.setItem(LOCAL_ACTIVE_USER_KEY, newAdmin.id);
       applyBrandBranding({ businessName: localOrg.name, theme });
       set({
         mode: 'ready',
         organization: localOrg,
         previewItems: seedItems,
-        profile: {
-          id: 'preview-admin',
-          org_id: localOrg.id,
-          full_name: adminName || localOrg.owner_name || 'Owner',
-          username: 'admin',
-          role: 'super_admin',
-          is_active: true,
-        },
+        profile: newAdmin,
         activeNav: 'dashboard',
       });
       return { ok: true };
@@ -254,11 +442,21 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateOrganization: async (patch) => {
     const current = get().organization;
+    const profile = get().profile;
     if (!current) return { ok: false, error: 'No active workspace.' };
+
+    const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
+    const patchKeys = Object.keys(patch);
+    const isSequenceOnlyPatch = patchKeys.length === 1 && patchKeys[0] === 'numbering_config';
+    if (!isAdmin && !isSequenceOnlyPatch) {
+      return { ok: false, error: 'Admin access required to modify business settings.' };
+    }
+
     const updated: Organization = { ...current, ...patch };
 
     if (get().isPreviewMode) {
-      localStorage.setItem(PREVIEW_ORG_KEY, JSON.stringify(updated));
+      const orgs = loadLocalOrgs().map((o) => (o.id === current.id ? updated : o));
+      saveLocalOrgs(orgs);
       applyBrandBranding({ businessName: updated.name, theme: get().theme });
       set({ organization: updated });
       return { ok: true };

@@ -8,6 +8,16 @@ import {
 } from '../../core/dataService';
 import { DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
+import {
+  blockInvalidNumberKeys,
+  sanitizeDigits,
+  validateAge,
+  validateEmail,
+  validateGstin,
+  validateMeasurementValue,
+  validateMobile,
+  validatePersonName,
+} from '../../core/validation';
 import type { Customer, MeasurementProfile } from '../../types/database';
 
 export function CustomersView() {
@@ -19,6 +29,8 @@ export function CustomersView() {
   const [profiles, setProfiles] = useState<MeasurementProfile[]>([]);
 
   const [editingCustomer, setEditingCustomer] = useState<Partial<Customer> | null>(null);
+  const [custErrors, setCustErrors] = useState<Record<string, string>>({});
+
   const [editingProfile, setEditingProfile] = useState<{
     id?: number;
     profile_name: string;
@@ -26,9 +38,10 @@ export function CustomersView() {
     is_default: boolean;
     measurements: Record<string, string>;
   } | null>(null);
+  const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
 
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const loadList = useCallback(async (q: string) => {
     setLoading(true);
@@ -36,7 +49,7 @@ export function CustomersView() {
       const rows = await listCustomers(q);
       setCustomers(rows);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Failed to load customers');
+      setMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to load customers' });
     } finally {
       setLoading(false);
     }
@@ -58,18 +71,51 @@ export function CustomersView() {
   const measurementCatalog =
     org?.measurement_catalog?.length ? org.measurement_catalog : DEFAULT_TAILORING_MEASUREMENTS;
 
+  const clearCustErr = (key: string) => {
+    if (custErrors[key]) {
+      setCustErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const handleSaveCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingCustomer?.name?.trim()) return;
+    if (!editingCustomer) return;
+
+    const errs: Record<string, string> = {};
+    const nameErr = validatePersonName(editingCustomer.name || '', 'Customer name');
+    if (nameErr) errs.name = nameErr;
+    const mobileErr = validateMobile(editingCustomer.mobile || '', false);
+    if (mobileErr) errs.mobile = mobileErr;
+    const ageErr = validateAge(editingCustomer.age);
+    if (ageErr) errs.age = ageErr;
+    const emailErr = validateEmail(editingCustomer.email || '', false);
+    if (emailErr) errs.email = emailErr;
+    const gstinErr = validateGstin(editingCustomer.gstin || '');
+    if (gstinErr) errs.gstin = gstinErr;
+
+    if (Object.keys(errs).length > 0) {
+      setCustErrors(errs);
+      return;
+    }
+
     setSaving(true);
     setMsg(null);
     try {
-      const saved = await saveCustomer({ ...editingCustomer, name: editingCustomer.name.trim() });
+      const saved = await saveCustomer({
+        ...editingCustomer,
+        name: (editingCustomer.name || '').trim(),
+      });
       setEditingCustomer(null);
+      setCustErrors({});
       setSelected(saved);
+      setMsg({ kind: 'ok', text: `Customer "${saved.name}" saved.` });
       await loadList(search);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed');
+      setMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Save failed' });
     } finally {
       setSaving(false);
     }
@@ -78,21 +124,49 @@ export function CustomersView() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected || !editingProfile) return;
+
+    const errs: Record<string, string> = {};
+    if (!editingProfile.profile_name.trim()) {
+      errs.profile_name = 'Profile name is required.';
+    } else if (editingProfile.profile_name.trim().length > 60) {
+      errs.profile_name = 'Keep profile name under 60 characters.';
+    }
+
+    let filledCount = 0;
+    for (const [k, v] of Object.entries(editingProfile.measurements)) {
+      const val = String(v ?? '').trim();
+      if (val) {
+        filledCount++;
+        const mErr = validateMeasurementValue(val);
+        if (mErr) errs[`m_${k}`] = mErr;
+      }
+    }
+    if (filledCount === 0) {
+      errs._form = 'Enter at least one measurement value before saving.';
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setProfileErrors(errs);
+      return;
+    }
+
     setSaving(true);
     setMsg(null);
     try {
       await saveMeasurementProfile({
         id: editingProfile.id,
         customer_id: selected.id,
-        profile_name: editingProfile.profile_name,
-        relation: editingProfile.relation,
+        profile_name: editingProfile.profile_name.trim(),
+        relation: editingProfile.relation.trim() || 'Self',
         measurements: editingProfile.measurements,
         is_default: editingProfile.is_default,
       });
       setEditingProfile(null);
+      setProfileErrors({});
+      setMsg({ kind: 'ok', text: 'Measurement profile saved.' });
       setProfiles(await listMeasurementProfiles(selected.id));
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Failed to save measurement profile');
+      setMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to save measurement profile' });
     } finally {
       setSaving(false);
     }
@@ -102,8 +176,8 @@ export function CustomersView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Customers</h1>
-          <p className="mt-0.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+          <h1 className="text-xl font-semibold tracking-tight">Customers</h1>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
             Manage customer contact records{org?.enabled_modules.tailoring ? ' and saved family measurement profiles' : ''}.
           </p>
         </div>
@@ -111,32 +185,44 @@ export function CustomersView() {
           type="button"
           onClick={() => {
             setEditingProfile(null);
-            setEditingCustomer({ name: '', mobile: '', gender: 'Female', address: '', email: '', notes: '' });
+            setCustErrors({});
+            setMsg(null);
+            setEditingCustomer({ name: '', mobile: '', gender: 'Female', age: null, address: '', email: '', gstin: '', notes: '' });
           }}
           className="gb-btn gb-btn-primary"
         >
-          <UserPlus size={16} />
+          <UserPlus size={15} />
           Add Customer
         </button>
       </div>
 
       {msg && (
         <div
-          className="rounded-lg px-4 py-2.5 text-sm"
-          style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+          className="rounded-lg px-4 py-2.5 text-xs font-medium"
+          style={{
+            backgroundColor: msg.kind === 'ok' ? 'var(--success-soft)' : 'var(--danger-soft)',
+            color: msg.kind === 'ok' ? 'var(--success)' : 'var(--danger)',
+          }}
         >
-          {msg}
+          {msg.text}
         </div>
       )}
 
       {/* Inline Create/Edit Customer Form */}
       {editingCustomer && (
-        <form onSubmit={handleSaveCustomer} className="gb-card p-5 space-y-4">
+        <form onSubmit={handleSaveCustomer} noValidate className="gb-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">
+            <h2 className="text-sm font-semibold">
               {editingCustomer.id ? 'Edit Customer' : 'New Customer'}
             </h2>
-            <button type="button" onClick={() => setEditingCustomer(null)} className="gb-btn gb-btn-ghost p-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCustomer(null);
+                setCustErrors({});
+              }}
+              className="gb-btn gb-btn-ghost p-1.5"
+            >
               <X size={16} />
             </button>
           </div>
@@ -145,66 +231,137 @@ export function CustomersView() {
             <div>
               <label className="mb-1 block text-xs font-medium">Customer Name *</label>
               <input
-                required
                 value={editingCustomer.name || ''}
-                onChange={(e) => setEditingCustomer({ ...editingCustomer, name: e.target.value })}
+                onChange={(e) => {
+                  setEditingCustomer({ ...editingCustomer, name: e.target.value });
+                  clearCustErr('name');
+                }}
                 placeholder="Full name"
-                className="gb-input"
+                maxLength={80}
+                className={`gb-input ${custErrors.name ? 'gb-input-error' : ''}`}
               />
+              {custErrors.name && <p className="gb-field-error">{custErrors.name}</p>}
             </div>
+
             <div>
-              <label className="mb-1 block text-xs font-medium">Mobile / WhatsApp</label>
+              <label className="mb-1 block text-xs font-medium">Mobile / WhatsApp (10 digits)</label>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 value={editingCustomer.mobile || ''}
-                onChange={(e) => setEditingCustomer({ ...editingCustomer, mobile: e.target.value.replace(/[^0-9+]/g, '') })}
-                placeholder="10-digit mobile number"
-                className="gb-input tabular"
+                onChange={(e) => {
+                  setEditingCustomer({ ...editingCustomer, mobile: sanitizeDigits(e.target.value, 10) });
+                  clearCustErr('mobile');
+                }}
+                placeholder="9876543210"
+                className={`gb-input tabular ${custErrors.mobile ? 'gb-input-error' : ''}`}
               />
+              {custErrors.mobile && <p className="gb-field-error">{custErrors.mobile}</p>}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Gender</label>
-              <select
-                value={editingCustomer.gender || ''}
-                onChange={(e) => setEditingCustomer({ ...editingCustomer, gender: e.target.value })}
-                className="gb-input"
-              >
-                <option value="">Not specified</option>
-                <option value="Female">Female</option>
-                <option value="Male">Male</option>
-                <option value="Other">Other</option>
-              </select>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block text-xs font-medium">Gender</label>
+                <select
+                  value={editingCustomer.gender || ''}
+                  onChange={(e) => setEditingCustomer({ ...editingCustomer, gender: e.target.value })}
+                  className="gb-input"
+                >
+                  <option value="">Not set</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium">Age</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  step={1}
+                  onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
+                  value={editingCustomer.age ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setEditingCustomer({
+                      ...editingCustomer,
+                      age: raw === '' ? null : parseInt(raw, 10),
+                    });
+                    clearCustErr('age');
+                  }}
+                  placeholder="Years"
+                  className={`gb-input tabular ${custErrors.age ? 'gb-input-error' : ''}`}
+                />
+                {custErrors.age && <p className="gb-field-error">{custErrors.age}</p>}
+              </div>
             </div>
+
             <div>
               <label className="mb-1 block text-xs font-medium">Email</label>
               <input
                 type="email"
                 value={editingCustomer.email || ''}
-                onChange={(e) => setEditingCustomer({ ...editingCustomer, email: e.target.value })}
-                className="gb-input"
+                onChange={(e) => {
+                  setEditingCustomer({ ...editingCustomer, email: e.target.value });
+                  clearCustErr('email');
+                }}
+                placeholder="name@example.com"
+                className={`gb-input ${custErrors.email ? 'gb-input-error' : ''}`}
               />
+              {custErrors.email && <p className="gb-field-error">{custErrors.email}</p>}
             </div>
-            <div className="sm:col-span-2">
+
+            {org?.gst_config.enabled && (
+              <div>
+                <label className="mb-1 block text-xs font-medium">Customer GSTIN</label>
+                <input
+                  maxLength={15}
+                  value={editingCustomer.gstin || ''}
+                  onChange={(e) => {
+                    setEditingCustomer({ ...editingCustomer, gstin: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '') });
+                    clearCustErr('gstin');
+                  }}
+                  placeholder="33ABCDE1234F1Z5"
+                  className={`gb-input tabular uppercase ${custErrors.gstin ? 'gb-input-error' : ''}`}
+                />
+                {custErrors.gstin && <p className="gb-field-error">{custErrors.gstin}</p>}
+              </div>
+            )}
+
+            <div className={org?.gst_config.enabled ? '' : 'sm:col-span-2'}>
               <label className="mb-1 block text-xs font-medium">Address</label>
               <input
                 value={editingCustomer.address || ''}
                 onChange={(e) => setEditingCustomer({ ...editingCustomer, address: e.target.value })}
+                placeholder="Street, area, city"
+                maxLength={200}
                 className="gb-input"
               />
             </div>
+
             <div className="sm:col-span-2 lg:col-span-3">
               <label className="mb-1 block text-xs font-medium">Notes</label>
               <input
                 value={editingCustomer.notes || ''}
                 onChange={(e) => setEditingCustomer({ ...editingCustomer, notes: e.target.value })}
                 placeholder="Preferred fit, delivery notes, or family reference"
+                maxLength={250}
                 className="gb-input"
               />
             </div>
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setEditingCustomer(null)} className="gb-btn gb-btn-secondary">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCustomer(null);
+                setCustErrors({});
+              }}
+              className="gb-btn gb-btn-secondary"
+            >
               Cancel
             </button>
             <button type="submit" disabled={saving} className="gb-btn gb-btn-primary">
@@ -253,6 +410,7 @@ export function CustomersView() {
                     onClick={() => {
                       setSelected(c);
                       setEditingProfile(null);
+                      setProfileErrors({});
                     }}
                     className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left bg-transparent border-0 cursor-pointer transition-colors"
                     style={{
@@ -293,12 +451,18 @@ export function CustomersView() {
                   <div>
                     <h2 className="text-lg font-semibold">{selected.name}</h2>
                     <div className="mt-0.5 text-xs tabular" style={{ color: 'var(--fg-muted)' }}>
-                      {selected.customer_code} {selected.mobile ? `· ${selected.mobile}` : ''}
+                      {selected.customer_code}
+                      {selected.mobile ? ` · ${selected.mobile}` : ''}
+                      {selected.gender ? ` · ${selected.gender}` : ''}
+                      {selected.age ? ` · ${selected.age} yrs` : ''}
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setEditingCustomer(selected)}
+                    onClick={() => {
+                      setCustErrors({});
+                      setEditingCustomer(selected);
+                    }}
                     className="gb-btn gb-btn-secondary text-xs"
                   >
                     <Edit3 size={14} />
@@ -306,9 +470,10 @@ export function CustomersView() {
                   </button>
                 </div>
 
-                <div className="grid gap-2 text-sm sm:grid-cols-2" style={{ color: 'var(--fg-secondary)' }}>
+                <div className="grid gap-2 text-xs sm:grid-cols-2" style={{ color: 'var(--fg-secondary)' }}>
                   {selected.address && <div><strong>Address:</strong> {selected.address}</div>}
                   {selected.email && <div><strong>Email:</strong> {selected.email}</div>}
+                  {selected.gstin && <div className="tabular"><strong>GSTIN:</strong> {selected.gstin}</div>}
                   {selected.notes && <div className="sm:col-span-2"><strong>Notes:</strong> {selected.notes}</div>}
                 </div>
               </div>
@@ -316,20 +481,21 @@ export function CustomersView() {
               {org?.enabled_modules.tailoring && (
                 <div className="gb-card p-5 space-y-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="flex items-center gap-2 text-base font-semibold">
-                      <Ruler size={16} style={{ color: 'var(--accent)' }} />
+                    <h3 className="flex items-center gap-2 text-sm font-semibold">
+                      <Ruler size={15} style={{ color: 'var(--accent)' }} />
                       Saved Measurement Profiles
                     </h3>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setProfileErrors({});
                         setEditingProfile({
                           profile_name: profiles.length === 0 ? 'Self' : '',
                           relation: profiles.length === 0 ? 'Self' : 'Daughter',
                           is_default: profiles.length === 0,
                           measurements: {},
-                        })
-                      }
+                        });
+                      }}
                       className="gb-btn gb-btn-secondary text-xs"
                     >
                       <Plus size={14} />
@@ -340,19 +506,34 @@ export function CustomersView() {
                   {editingProfile && (
                     <form
                       onSubmit={handleSaveProfile}
+                      noValidate
                       className="rounded-xl border p-4 space-y-4"
                       style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-subtle)' }}
                     >
+                      {profileErrors._form && (
+                        <div className="rounded-lg px-3 py-2 text-xs font-medium" style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}>
+                          {profileErrors._form}
+                        </div>
+                      )}
+
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div>
                           <label className="mb-1 block text-xs font-medium">Profile Name *</label>
                           <input
-                            required
                             value={editingProfile.profile_name}
-                            onChange={(e) => setEditingProfile({ ...editingProfile, profile_name: e.target.value })}
+                            onChange={(e) => {
+                              setEditingProfile({ ...editingProfile, profile_name: e.target.value });
+                              setProfileErrors((prev) => {
+                                const next = { ...prev };
+                                delete next.profile_name;
+                                return next;
+                              });
+                            }}
                             placeholder="e.g., Self, Daughter - Divya"
-                            className="gb-input"
+                            maxLength={60}
+                            className={`gb-input ${profileErrors.profile_name ? 'gb-input-error' : ''}`}
                           />
+                          {profileErrors.profile_name && <p className="gb-field-error">{profileErrors.profile_name}</p>}
                         </div>
                         <div>
                           <label className="mb-1 block text-xs font-medium">Relation</label>
@@ -360,6 +541,7 @@ export function CustomersView() {
                             value={editingProfile.relation}
                             onChange={(e) => setEditingProfile({ ...editingProfile, relation: e.target.value })}
                             placeholder="Self / Daughter / Sister"
+                            maxLength={40}
                             className="gb-input"
                           />
                         </div>
@@ -375,30 +557,49 @@ export function CustomersView() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-                        {measurementCatalog.map((m) => (
-                          <div key={m.key}>
-                            <label className="mb-1 block text-[11px] font-medium truncate" title={m.label}>
-                              <span className="tabular font-semibold" style={{ color: 'var(--accent)' }}>{m.code}</span>{' '}
-                              <span style={{ color: 'var(--fg-muted)' }}>{m.label}</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={editingProfile.measurements[m.key] || ''}
-                              onChange={(e) =>
-                                setEditingProfile({
-                                  ...editingProfile,
-                                  measurements: { ...editingProfile.measurements, [m.key]: e.target.value },
-                                })
-                              }
-                              placeholder="—"
-                              className="gb-input tabular py-1.5 text-xs"
-                            />
-                          </div>
-                        ))}
+                        {measurementCatalog.map((m) => {
+                          const errKey = `m_${m.key}`;
+                          return (
+                            <div key={m.key}>
+                              <label className="mb-1 block text-[11px] font-medium truncate" title={m.label}>
+                                <span className="tabular font-semibold" style={{ color: 'var(--accent)' }}>{m.code}</span>{' '}
+                                <span style={{ color: 'var(--fg-muted)' }}>{m.label}</span>
+                              </label>
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                value={editingProfile.measurements[m.key] || ''}
+                                onChange={(e) => {
+                                  const cleaned = e.target.value.replace(/[^0-9./\s]/g, '').slice(0, 8);
+                                  setEditingProfile({
+                                    ...editingProfile,
+                                    measurements: { ...editingProfile.measurements, [m.key]: cleaned },
+                                  });
+                                  setProfileErrors((prev) => {
+                                    const next = { ...prev };
+                                    delete next[errKey];
+                                    delete next._form;
+                                    return next;
+                                  });
+                                }}
+                                placeholder="e.g. 14.5"
+                                className={`gb-input tabular py-1.5 text-xs ${profileErrors[errKey] ? 'gb-input-error' : ''}`}
+                              />
+                              {profileErrors[errKey] && <p className="gb-field-error">{profileErrors[errKey]}</p>}
+                            </div>
+                          );
+                        })}
                       </div>
 
                       <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setEditingProfile(null)} className="gb-btn gb-btn-secondary text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProfile(null);
+                            setProfileErrors({});
+                          }}
+                          className="gb-btn gb-btn-secondary text-xs"
+                        >
                           Cancel
                         </button>
                         <button type="submit" disabled={saving} className="gb-btn gb-btn-primary text-xs">
@@ -410,7 +611,7 @@ export function CustomersView() {
                   )}
 
                   {profiles.length === 0 && !editingProfile ? (
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
                       No measurement profiles saved yet. Add a profile here or save measurements automatically during booking.
                     </p>
                   ) : (
@@ -438,15 +639,16 @@ export function CustomersView() {
                               </div>
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  setProfileErrors({});
                                   setEditingProfile({
                                     id: p.id,
                                     profile_name: p.profile_name,
                                     relation: p.relation,
                                     is_default: p.is_default,
                                     measurements: { ...p.measurements },
-                                  })
-                                }
+                                  });
+                                }}
                                 className="gb-btn gb-btn-ghost py-1 px-2 text-xs"
                               >
                                 <Edit3 size={13} />

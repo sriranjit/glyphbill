@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Eye, EyeOff, KeyRound, Moon, ReceiptText, Sun } from 'lucide-react';
 import { isSupabaseConfigured } from '../../core/connection';
 import { useAppStore } from '../../core/store';
+import { validateEmail } from '../../core/validation';
 
 export function LoginScreen() {
   const signIn = useAppStore((s) => s.signIn);
+  const enterLocalWorkspace = useAppStore((s) => s.enterLocalWorkspace);
   const authError = useAppStore((s) => s.authError);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
@@ -12,13 +14,23 @@ export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [formErr, setFormErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const configured = isSupabaseConfigured();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password) return;
+    setFormErr(null);
+    const eErr = validateEmail(email, true);
+    if (eErr) {
+      setFormErr(eErr);
+      return;
+    }
+    if (!password) {
+      setFormErr('Password is required.');
+      return;
+    }
     setSubmitting(true);
     await signIn(email, password);
     setSubmitting(false);
@@ -29,13 +41,16 @@ export function LoginScreen() {
       className="flex h-screen w-screen flex-col"
       style={{ backgroundColor: 'var(--bg-canvas)' }}
     >
-      {/* GlyphBook Top Chrome Bar */}
-      <header className="gb-topbar items-center justify-between">
-        <div className="flex items-center gap-2 px-1">
+      {/* Clean Top Bar */}
+      <header
+        className="flex h-[52px] items-center justify-between px-4"
+        style={{ backgroundColor: 'var(--bg-toolbar)', borderBottom: '1px solid var(--border)' }}
+      >
+        <div className="flex items-center gap-2.5">
           <div className="gb-brand-emblem">
-            <ReceiptText size={13} />
+            <ReceiptText size={14} />
           </div>
-          <span className="text-[13px] font-semibold tracking-tight">GlyphBill</span>
+          <span className="text-[14px] font-semibold tracking-tight">GlyphBill</span>
         </div>
 
         <button
@@ -45,7 +60,7 @@ export function LoginScreen() {
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label="Toggle theme"
         >
-          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
         </button>
       </header>
 
@@ -120,13 +135,13 @@ export function LoginScreen() {
               </div>
             </div>
 
-            {authError && (
+            {(formErr || authError) && (
               <div
                 className="rounded-lg px-3 py-2 text-xs font-medium"
                 style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
                 role="alert"
               >
-                {authError}
+                {formErr || authError}
               </div>
             )}
 
@@ -139,6 +154,16 @@ export function LoginScreen() {
               <KeyRound size={15} />
               {submitting ? 'Signing in…' : 'Sign In'}
             </button>
+
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => enterLocalWorkspace()}
+                className="gb-btn gb-btn-secondary w-full text-xs"
+              >
+                Open Local Dazzling Charm (Admin)
+              </button>
+            )}
           </form>
         </div>
       </main>

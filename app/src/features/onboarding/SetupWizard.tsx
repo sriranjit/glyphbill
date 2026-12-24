@@ -15,6 +15,15 @@ import {
 import { applyBrandBranding } from '../../core/branding';
 import { BRAND_SWATCHES, BUSINESS_PRESETS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
+import {
+  sanitizeDigits,
+  validateBusinessName,
+  validateEmail,
+  validateMobile,
+  validatePersonName,
+  validatePrefix,
+  validateUpiId,
+} from '../../core/validation';
 import type { BusinessPresetId, EnabledModules } from '../../types/database';
 
 function readImageAsDataUrl(file: File): Promise<string> {
@@ -116,9 +125,38 @@ export function SetupWizard() {
   };
 
   const handleFinish = async () => {
-    if (!name.trim()) {
-      setError('Please enter your business name.');
+    const nameErr = validateBusinessName(name);
+    if (nameErr) {
+      setError(nameErr);
       setStep(1);
+      return;
+    }
+    if (ownerName.trim()) {
+      const ownerErr = validatePersonName(ownerName, 'Owner name');
+      if (ownerErr) {
+        setError(ownerErr);
+        setStep(1);
+        return;
+      }
+    }
+    const phoneErr = validateMobile(phone, false);
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+    const emailErr = validateEmail(email, false);
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
+    const upiErr = validateUpiId(upiId);
+    if (upiErr) {
+      setError(upiErr);
+      return;
+    }
+    const prefixErr = validatePrefix(invoicePrefix);
+    if (prefixErr) {
+      setError(prefixErr);
       return;
     }
     setSaving(true);
@@ -457,11 +495,13 @@ export function SetupWizard() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium">Shop Phone / WhatsApp</label>
+                  <label className="mb-1.5 block text-sm font-medium">Shop Phone / WhatsApp (10 digits)</label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(sanitizeDigits(e.target.value, 10))}
                     placeholder="e.g., 8072147037"
                     className="gb-input tabular"
                   />
@@ -521,8 +561,9 @@ export function SetupWizard() {
                   <label className="mb-1.5 block text-sm font-medium">Invoice Prefix</label>
                   <input
                     type="text"
+                    maxLength={6}
                     value={invoicePrefix}
-                    onChange={(e) => setInvoicePrefix(e.target.value)}
+                    onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                     placeholder="INV"
                     className="gb-input tabular uppercase"
                   />

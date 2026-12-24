@@ -137,8 +137,8 @@ export function ActiveDashboardView() {
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Active Bills &amp; Orders</h1>
-          <p className="mt-0.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+          <h1 className="text-xl font-semibold tracking-tight">Active Bills &amp; Orders</h1>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
             {invoices.length} active · Pending collection:{' '}
             <strong className="tabular" style={{ color: 'var(--fg-primary)' }}>
               {formatMoney(counts.pendingBalance, org.currency_symbol)}

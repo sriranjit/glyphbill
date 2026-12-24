@@ -9,6 +9,7 @@ import {
 } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
 import { useAppStore } from '../../core/store';
+import { validateDateRange } from '../../core/validation';
 import type { DayCashbook, OrgAnalytics } from '../../types/database';
 
 function isoDaysAgo(days: number): string {
@@ -31,8 +32,10 @@ export function AnalyticsView() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
+  const rangeError = validateDateRange(fromDate, toDate);
+
   const load = useCallback(async () => {
-    if (!isAdmin) return;
+    if (!isAdmin || rangeError) return;
     setLoading(true);
     setNotice(null);
     try {
@@ -47,7 +50,7 @@ export function AnalyticsView() {
     } finally {
       setLoading(false);
     }
-  }, [fromDate, toDate, cashDate, isAdmin]);
+  }, [fromDate, toDate, cashDate, isAdmin, rangeError]);
 
   useEffect(() => {
     void load();
@@ -137,8 +140,8 @@ export function AnalyticsView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Analytics &amp; Day-End Cash Book</h1>
-          <p className="mt-0.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+          <h1 className="text-xl font-semibold tracking-tight">Analytics &amp; Day-End Cash Book</h1>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
             Admin-only revenue summaries, payment mode breakdown, Excel export, and local backups.
           </p>
         </div>
@@ -192,13 +195,24 @@ export function AnalyticsView() {
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Calendar size={14} style={{ color: 'var(--fg-muted)' }} />
-          <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="gb-input py-1 text-xs tabular w-auto" />
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className={`gb-input py-1 text-xs tabular w-auto ${rangeError ? 'gb-input-error' : ''}`}
+          />
           <span style={{ color: 'var(--fg-muted)' }}>to</span>
-          <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="gb-input py-1 text-xs tabular w-auto" />
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className={`gb-input py-1 text-xs tabular w-auto ${rangeError ? 'gb-input-error' : ''}`}
+          />
           <button type="button" onClick={() => void load()} className="gb-btn gb-btn-ghost p-1.5" aria-label="Refresh">
             <RefreshCw size={14} />
           </button>
         </div>
+        {rangeError && <p className="gb-field-error w-full">{rangeError}</p>}
       </div>
 
       {/* KPI Summary Strip */}

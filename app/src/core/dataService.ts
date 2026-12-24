@@ -17,10 +17,37 @@ import type {
   WorkStatus,
 } from '../types/database';
 import { getSupabaseClient } from './connection';
+import { formatMoney } from './numberToWords';
 import { cacheGet, cacheSet, enqueueMutation, getPendingQueueCount, offlineDb } from './offlineDb';
-import { useAppStore } from './store';
+import { BUSINESS_PRESETS } from './presets';
+import {
+  DEFAULT_DAZZLING_CHARM_ORG,
+  loadLocalUsers,
+  saveLocalUsers,
+  useAppStore,
+  type LocalAccount,
+} from './store';
+import {
+  sanitizeDigits,
+  validateAge,
+  validateDateRange,
+  validateDueDate,
+  validateEmail,
+  validateGstin,
+  validateMeasurementValue,
+  validateMobile,
+  validateMoney,
+  validatePassword,
+  validatePercent,
+  validatePersonName,
+  validatePrefix,
+  validateQuantity,
+} from './validation';
 
-const PREVIEW_DATA_KEY = 'glyphbill.preview.db.v1';
+function previewDbKey(): string {
+  const orgId = useAppStore.getState().organization?.id || DEFAULT_DAZZLING_CHARM_ORG.id;
+  return `glyphbill.preview.db.v2.${orgId}`;
+}
 
 interface PreviewDB {
   nextId: number;
@@ -33,15 +60,18 @@ interface PreviewDB {
 }
 
 function loadPreviewDB(): PreviewDB {
+  const key = previewDbKey();
   try {
-    const raw = localStorage.getItem(PREVIEW_DATA_KEY);
+    const raw = localStorage.getItem(key);
     if (raw) return JSON.parse(raw) as PreviewDB;
   } catch {
     // recreate cleanly
   }
   const st = useAppStore.getState();
-  const orgId = st.organization?.id || 'preview-org-1';
-  const seeded: CatalogItem[] = st.previewItems.map((it, idx) => ({
+  const org = st.organization || DEFAULT_DAZZLING_CHARM_ORG;
+  const orgId = org.id;
+  const preset = BUSINESS_PRESETS.find((p) => p.id === org.business_preset) || BUSINESS_PRESETS[0];
+  const seeded: CatalogItem[] = preset.seedItems.map((it, idx) => ({
     id: idx + 1,
     org_id: orgId,
     name: it.name,
@@ -60,21 +90,247 @@ function loadPreviewDB(): PreviewDB {
     is_active: true,
     sort_order: idx + 1,
   }));
+
+  const isDazzling = orgId === DEFAULT_DAZZLING_CHARM_ORG.id;
+  const today = new Date().toISOString().slice(0, 10);
+  const dueSoon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+
+  const customers: Customer[] = isDazzling
+    ? [
+        {
+          id: 101,
+          org_id: orgId,
+          customer_code: 'C-1001',
+          name: 'Priya Karthikeyan',
+          mobile: '9842211045',
+          gender: 'Female',
+          age: 32,
+          address: 'Bannari Road, Sathyamangalam',
+          email: '',
+          gstin: '',
+          notes: 'Prefers elbow sleeve & boat neck',
+          created_at: new Date().toISOString(),
+        },
+        {
+          id: 102,
+          org_id: orgId,
+          customer_code: 'C-1002',
+          name: 'Kavitha Sundaram',
+          mobile: '9443288710',
+          gender: 'Female',
+          age: 41,
+          address: 'Athani Main Road, Sathyamangalam',
+          email: '',
+          gstin: '',
+          notes: 'Regular saree blouse & chudidar customer',
+          created_at: new Date().toISOString(),
+        },
+      ]
+    : [];
+
+  const profiles: MeasurementProfile[] = isDazzling
+    ? [
+        {
+          id: 201,
+          org_id: orgId,
+          customer_id: 101,
+          profile_name: 'Self',
+          relation: 'Self',
+          measurements: {
+            blouse_length: '14.5',
+            blouse_back_length: '14',
+            shoulder: '14',
+            chest: '36',
+            shape: '31',
+            sleeve_length: '10',
+            sleeve_round: '11.5',
+            armhole: '15.5',
+            front_neck: '6.5',
+            back_neck: '9.5',
+          },
+          is_default: true,
+          updated_at: new Date().toISOString(),
+        },
+      ]
+    : [];
+
+  const invoices: Invoice[] = isDazzling
+    ? [
+        {
+          id: 301,
+          org_id: orgId,
+          invoice_no: 'DC-1001',
+          customer_id: 101,
+          customer_name_snapshot: 'Priya Karthikeyan',
+          customer_mobile_snapshot: '9842211045',
+          invoice_type: 'custom_order',
+          invoice_date: today,
+          due_date: dueSoon,
+          subtotal: 1280,
+          discount_amount: 0,
+          tax_amount: 0,
+          cgst_amount: 0,
+          sgst_amount: 0,
+          total_amount: 1280,
+          paid_amount: 500,
+          balance_due: 780,
+          payment_status: 'partial',
+          status: 'active',
+          notes: 'Silk saree matching blouse + falls',
+          created_at: new Date().toISOString(),
+        },
+        {
+          id: 302,
+          org_id: orgId,
+          invoice_no: 'DC-1002',
+          customer_id: 102,
+          customer_name_snapshot: 'Kavitha Sundaram',
+          customer_mobile_snapshot: '9443288710',
+          invoice_type: 'custom_order',
+          invoice_date: today,
+          due_date: today,
+          subtotal: 750,
+          discount_amount: 0,
+          tax_amount: 0,
+          cgst_amount: 0,
+          sgst_amount: 0,
+          total_amount: 750,
+          paid_amount: 750,
+          balance_due: 0,
+          payment_status: 'paid',
+          status: 'active',
+          notes: 'Ready for pickup today evening',
+          created_at: new Date().toISOString(),
+        },
+      ]
+    : [];
+
+  const items: InvoiceItem[] = isDazzling
+    ? [
+        {
+          id: 401,
+          org_id: orgId,
+          invoice_id: 301,
+          item_order_no: 'LB-101',
+          catalog_item_id: 2,
+          item_name: 'Lining Blouse',
+          item_type: 'tailoring_garment',
+          quantity: 1,
+          unit_price: 550,
+          addons: {
+            piping: { needed: true, charge: 80, label: 'Piping' },
+            embroidery: { needed: true, charge: 500, label: 'Embroidery / Aari' },
+          },
+          custom_charges: [],
+          discount_amount: 0,
+          tax_rate: 0,
+          tax_amount: 0,
+          line_total: 1130,
+          due_date: dueSoon,
+          delivered_at: null,
+          work_status: 'stitching',
+          is_urgent: true,
+          measurement_profile_id: 201,
+          measurements: profiles[0].measurements,
+          style_notes: 'Boat neck front, deep V back with gold dori',
+        },
+        {
+          id: 402,
+          org_id: orgId,
+          invoice_id: 301,
+          item_order_no: 'SR-101',
+          catalog_item_id: 6,
+          item_name: 'Saree Falls & Pico',
+          item_type: 'tailoring_garment',
+          quantity: 1,
+          unit_price: 150,
+          addons: {},
+          custom_charges: [],
+          discount_amount: 0,
+          tax_rate: 0,
+          tax_amount: 0,
+          line_total: 150,
+          due_date: dueSoon,
+          delivered_at: null,
+          work_status: 'ready',
+          is_urgent: false,
+          measurement_profile_id: null,
+          measurements: {},
+          style_notes: 'Matching maroon falls',
+        },
+        {
+          id: 403,
+          org_id: orgId,
+          invoice_id: 302,
+          item_order_no: 'CH-101',
+          catalog_item_id: 3,
+          item_name: 'Chudidar Set',
+          item_type: 'tailoring_garment',
+          quantity: 1,
+          unit_price: 750,
+          addons: {},
+          custom_charges: [],
+          discount_amount: 0,
+          tax_rate: 0,
+          tax_amount: 0,
+          line_total: 750,
+          due_date: today,
+          delivered_at: null,
+          work_status: 'ready',
+          is_urgent: false,
+          measurement_profile_id: null,
+          measurements: { top_length: '41', shoulder: '14.5', chest: '38', shape: '34', ankle_length: '38' },
+          style_notes: 'Straight cut with side zip',
+        },
+      ]
+    : [];
+
+  const payments: Payment[] = isDazzling
+    ? [
+        {
+          id: 501,
+          org_id: orgId,
+          invoice_id: 301,
+          customer_id: 101,
+          amount: 500,
+          payment_mode: 'upi',
+          payment_type: 'advance',
+          reference_no: 'UPI-435910',
+          notes: 'Advance paid at booking',
+          received_by: 'local-admin-1',
+          received_at: new Date().toISOString(),
+        },
+        {
+          id: 502,
+          org_id: orgId,
+          invoice_id: 302,
+          customer_id: 102,
+          amount: 750,
+          payment_mode: 'cash',
+          payment_type: 'final',
+          reference_no: '',
+          notes: 'Full payment',
+          received_by: 'local-admin-1',
+          received_at: new Date().toISOString(),
+        },
+      ]
+    : [];
+
   const db: PreviewDB = {
-    nextId: 100,
+    nextId: 600,
     catalog: seeded,
-    customers: [],
-    profiles: [],
-    invoices: [],
-    items: [],
-    payments: [],
+    customers,
+    profiles,
+    invoices,
+    items,
+    payments,
   };
-  localStorage.setItem(PREVIEW_DATA_KEY, JSON.stringify(db));
+  localStorage.setItem(key, JSON.stringify(db));
   return db;
 }
 
 function savePreviewDB(db: PreviewDB) {
-  localStorage.setItem(PREVIEW_DATA_KEY, JSON.stringify(db));
+  localStorage.setItem(previewDbKey(), JSON.stringify(db));
 }
 
 function isPreview(): boolean {
@@ -85,6 +341,17 @@ function requireOrg(): Organization {
   const org = useAppStore.getState().organization;
   if (!org) throw new Error('No active workspace');
   return org;
+}
+
+function isCurrentUserAdmin(): boolean {
+  const role = useAppStore.getState().profile?.role;
+  return role === 'admin' || role === 'super_admin';
+}
+
+function requireAdmin(actionLabel: string): void {
+  if (!isCurrentUserAdmin()) {
+    throw new Error(`Admin access is required to ${actionLabel}.`);
+  }
 }
 
 function makeUuid(): string {
@@ -104,7 +371,9 @@ function makeUuid(): string {
 export async function listCatalogItems(includeInactive = false): Promise<CatalogItem[]> {
   if (isPreview()) {
     const db = loadPreviewDB();
-    return includeInactive ? db.catalog : db.catalog.filter((c) => c.is_active);
+    const isAdmin = isCurrentUserAdmin();
+    const rows = includeInactive && isAdmin ? db.catalog : db.catalog.filter((c) => c.is_active);
+    return isAdmin ? rows : rows.map((c) => ({ ...c, cost_price: null }));
   }
   const sb = getSupabaseClient();
   const org = requireOrg();
@@ -128,19 +397,62 @@ export async function listCatalogItems(includeInactive = false): Promise<Catalog
 export async function saveCatalogItem(
   item: Omit<CatalogItem, 'id' | 'org_id' | 'sort_order'> & { id?: number },
 ): Promise<CatalogItem> {
+  requireAdmin('add or edit catalog items and pricing');
   const org = requireOrg();
+
+  const cleanName = item.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 80) {
+    throw new Error('Item name must be between 2 and 80 characters.');
+  }
+  const priceErr = validateMoney(Number(item.unit_price), { min: 0, label: 'Selling rate' });
+  if (priceErr) throw new Error(priceErr);
+  const costErr = validateMoney(Number(item.cost_price ?? 0), { min: 0, label: 'Cost price' });
+  if (costErr) throw new Error(costErr);
+  const taxErr = validatePercent(Number(item.tax_rate ?? 0), 28, 'GST rate');
+  if (taxErr) throw new Error(taxErr);
+  const prefixErr = validatePrefix(item.code_prefix || '');
+  if (prefixErr) throw new Error(prefixErr);
+  const nextSeq = Number(item.next_seq);
+  if (!Number.isInteger(nextSeq) || nextSeq < 1 || nextSeq > 9999999) {
+    throw new Error('Next sequence number must be a whole number starting at 1.');
+  }
+  const stockErr = validateMoney(Number(item.stock_qty ?? 0), { min: 0, label: 'Stock quantity' });
+  if (stockErr) throw new Error(stockErr);
+  const alertErr = validateMoney(Number(item.low_stock_alert ?? 0), { min: 0, label: 'Low stock alert' });
+  if (alertErr) throw new Error(alertErr);
+
+  const normalized: Omit<CatalogItem, 'id' | 'org_id' | 'sort_order'> & { id?: number } = {
+    ...item,
+    name: cleanName,
+    sku: (item.sku || '').trim(),
+    category: (item.category || '').trim() || 'General',
+    code_prefix: (item.code_prefix || '').trim().toUpperCase(),
+    next_seq: nextSeq,
+    unit_price: Number(Number(item.unit_price).toFixed(2)),
+    cost_price: Number(Number(item.cost_price ?? 0).toFixed(2)),
+    tax_rate: Number(item.tax_rate ?? 0),
+    stock_qty: Number(item.stock_qty ?? 0),
+    low_stock_alert: Number(item.low_stock_alert ?? 5),
+  };
+
   if (isPreview()) {
     const db = loadPreviewDB();
-    if (item.id) {
-      const idx = db.catalog.findIndex((c) => c.id === item.id);
+    const dup = db.catalog.find(
+      (c) => c.name.trim().toLowerCase() === cleanName.toLowerCase() && c.id !== normalized.id,
+    );
+    if (dup) {
+      throw new Error(`An item named "${dup.name}" already exists in your catalog.`);
+    }
+    if (normalized.id) {
+      const idx = db.catalog.findIndex((c) => c.id === normalized.id);
       if (idx >= 0) {
-        db.catalog[idx] = { ...db.catalog[idx], ...item };
+        db.catalog[idx] = { ...db.catalog[idx], ...normalized };
         savePreviewDB(db);
         return db.catalog[idx];
       }
     }
     const created: CatalogItem = {
-      ...item,
+      ...normalized,
       id: ++db.nextId,
       org_id: org.id,
       sort_order: db.catalog.length + 1,
@@ -218,12 +530,44 @@ export async function saveCustomer(
   input: Partial<Customer> & { name: string },
 ): Promise<Customer> {
   const org = requireOrg();
+  const nameErr = validatePersonName(input.name, 'Customer name');
+  if (nameErr) throw new Error(nameErr);
+
+  const cleanMobile = sanitizeDigits(input.mobile || '', 12);
+  const normalizedMobile = cleanMobile.length === 12 && cleanMobile.startsWith('91') ? cleanMobile.slice(2) : cleanMobile;
+  const mobileErr = validateMobile(normalizedMobile, false);
+  if (mobileErr) throw new Error(mobileErr);
+
+  const ageErr = validateAge(input.age);
+  if (ageErr) throw new Error(ageErr);
+  const emailErr = validateEmail(input.email || '', false);
+  if (emailErr) throw new Error(emailErr);
+  const gstinErr = validateGstin(input.gstin || '');
+  if (gstinErr) throw new Error(gstinErr);
+
+  const cleanGstin = (input.gstin || '').trim().toUpperCase();
+  const cleanEmail = (input.email || '').trim().toLowerCase();
+
   if (isPreview()) {
     const db = loadPreviewDB();
+    if (normalizedMobile) {
+      const dup = db.customers.find((c) => c.mobile === normalizedMobile && c.id !== input.id);
+      if (dup) {
+        throw new Error(`Mobile ${normalizedMobile} is already registered to "${dup.name}".`);
+      }
+    }
     if (input.id) {
       const idx = db.customers.findIndex((c) => c.id === input.id);
       if (idx >= 0) {
-        db.customers[idx] = { ...db.customers[idx], ...input };
+        db.customers[idx] = {
+          ...db.customers[idx],
+          ...input,
+          name: input.name.trim(),
+          mobile: normalizedMobile,
+          email: cleanEmail,
+          gstin: cleanGstin,
+          age: input.age ?? null,
+        };
         savePreviewDB(db);
         return db.customers[idx];
       }
@@ -235,13 +579,13 @@ export async function saveCustomer(
       org_id: org.id,
       customer_code: code,
       name: input.name.trim(),
-      mobile: (input.mobile || '').replace(/[^0-9+]/g, ''),
+      mobile: normalizedMobile,
       gender: input.gender || '',
       age: input.age ?? null,
-      address: input.address || '',
-      email: input.email || '',
-      gstin: input.gstin || '',
-      notes: input.notes || '',
+      address: (input.address || '').trim(),
+      email: cleanEmail,
+      gstin: cleanGstin,
+      notes: (input.notes || '').trim(),
       created_at: new Date().toISOString(),
     };
     db.customers.push(created);
@@ -257,13 +601,13 @@ export async function saveCustomer(
   const cleanPayload = {
     org_id: org.id,
     name: input.name.trim(),
-    mobile: (input.mobile || '').replace(/[^0-9+]/g, ''),
+    mobile: normalizedMobile,
     gender: input.gender || '',
     age: input.age ?? null,
-    address: input.address || '',
-    email: input.email || '',
-    gstin: input.gstin || '',
-    notes: input.notes || '',
+    address: (input.address || '').trim(),
+    email: cleanEmail,
+    gstin: cleanGstin,
+    notes: (input.notes || '').trim(),
   };
 
   if (input.id) {
@@ -308,10 +652,18 @@ export async function saveMeasurementProfile(input: {
   is_default: boolean;
 }): Promise<MeasurementProfile> {
   const org = requireOrg();
+  if (!input.profile_name.trim() || input.profile_name.trim().length > 60) {
+    throw new Error('Profile name is required (max 60 characters).');
+  }
   const nonEmpty: Record<string, string> = {};
-  Object.entries(input.measurements).forEach(([k, v]) => {
-    if (String(v ?? '').trim() !== '') nonEmpty[k] = String(v).trim();
-  });
+  for (const [k, v] of Object.entries(input.measurements)) {
+    const cleaned = String(v ?? '').trim();
+    if (cleaned !== '') {
+      const mErr = validateMeasurementValue(cleaned);
+      if (mErr) throw new Error(`Invalid measurement for "${k}": ${mErr}`);
+      nonEmpty[k] = cleaned;
+    }
+  }
 
   if (isPreview()) {
     const db = loadPreviewDB();
@@ -418,9 +770,109 @@ export interface CreateBillPayload {
 export async function createBill(payload: CreateBillPayload): Promise<{ invoice: Invoice; queued?: boolean }> {
   const org = requireOrg();
   const clientRequestId = makeUuid();
+  const billDate = payload.invoice_date || new Date().toISOString().slice(0, 10);
+
+  if (!payload.items || payload.items.length === 0) {
+    throw new Error('Add at least one item or garment to create a bill.');
+  }
+
+  if (payload.new_customer) {
+    const nErr = validatePersonName(payload.new_customer.name, 'Customer name');
+    if (nErr) throw new Error(nErr);
+    const hasCustomLine = payload.items.some((i) => i.item_type !== 'retail_product');
+    const mErr = validateMobile(payload.new_customer.mobile || '', hasCustomLine && org.enabled_modules.tailoring);
+    if (mErr) throw new Error(mErr);
+  }
+
+  // Validate all line items up front before mutating any state
+  let checkSubtotal = 0;
+  let checkTax = 0;
+  const stockDemand = new Map<number, number>();
+  for (let i = 0; i < payload.items.length; i++) {
+    const raw = payload.items[i];
+    const lineLabel = raw.item_name.trim() || `Item #${i + 1}`;
+    if (!raw.item_name.trim()) throw new Error(`Line #${i + 1}: Item name is required.`);
+    const qErr = validateQuantity(Number(raw.quantity), raw.item_type === 'tailoring_garment');
+    if (qErr) throw new Error(`${lineLabel}: ${qErr}`);
+    const pErr = validateMoney(Number(raw.unit_price), { min: 0, label: `${lineLabel} rate` });
+    if (pErr) throw new Error(pErr);
+    const tErr = validatePercent(Number(raw.tax_rate ?? 0), 28, `${lineLabel} GST`);
+    if (tErr) throw new Error(tErr);
+    if (raw.item_type !== 'retail_product') {
+      const dErr = validateDueDate(raw.due_date || payload.due_date, billDate);
+      if (dErr) throw new Error(`${lineLabel}: ${dErr}`);
+    }
+    for (const [, a] of Object.entries(raw.addons || {})) {
+      if (a.needed) {
+        const aErr = validateMoney(Number(a.charge), { min: 0, label: `${a.label || 'Add-on'} charge` });
+        if (aErr) throw new Error(`${lineLabel}: ${aErr}`);
+      }
+    }
+    for (const c of raw.custom_charges || []) {
+      const cErr = validateMoney(Number(c.charge), { min: 0, label: `${c.label || 'Extra'} charge` });
+      if (cErr) throw new Error(`${lineLabel}: ${cErr}`);
+    }
+    for (const [mk, mv] of Object.entries(raw.measurements || {})) {
+      const mErr = validateMeasurementValue(String(mv ?? ''));
+      if (mErr) throw new Error(`${lineLabel} (${mk}): ${mErr}`);
+    }
+    if (raw.catalog_item_id) {
+      stockDemand.set(raw.catalog_item_id, (stockDemand.get(raw.catalog_item_id) || 0) + Number(raw.quantity));
+    }
+
+    const addonUnit = Object.values(raw.addons || {}).reduce(
+      (s, a) => s + (a.needed ? Math.max(0, Number(a.charge) || 0) : 0),
+      0,
+    );
+    const customUnit = (raw.custom_charges || []).reduce((s, c) => s + Math.max(0, Number(c.charge) || 0), 0);
+    const itemDisc = Math.max(0, Number(raw.discount_amount) || 0);
+    const base = Math.max(0, (Number(raw.unit_price) + addonUnit + customUnit) * Number(raw.quantity) - itemDisc);
+    const taxRate = org.gst_config.enabled ? Math.max(0, Number(raw.tax_rate) || 0) : 0;
+    checkSubtotal += base;
+    checkTax += Math.round(base * taxRate) / 100;
+  }
+
+  const billDiscVal = Number(payload.discount_amount ?? 0);
+  const discErr = validateMoney(billDiscVal, { min: 0, max: Number(checkSubtotal.toFixed(2)), label: 'Bill discount' });
+  if (discErr) throw new Error(discErr);
+
+  if (!isCurrentUserAdmin() && checkSubtotal > 0 && billDiscVal > 0) {
+    const maxPct = org.staff_permissions?.max_discount_pct ?? 10;
+    const appliedPct = (billDiscVal / checkSubtotal) * 100;
+    if (appliedPct > maxPct + 0.01) {
+      const maxAmt = Number(((checkSubtotal * maxPct) / 100).toFixed(2));
+      throw new Error(
+        `Staff discount limit is ${maxPct}% (max ${formatMoney(maxAmt, org.currency_symbol)}). Ask an Admin for higher discounts.`,
+      );
+    }
+  }
+
+  const expectedTotal = Number(Math.max(0, checkSubtotal - billDiscVal + checkTax).toFixed(2));
+  if (payload.initial_payment) {
+    const initAmt = Number(payload.initial_payment.amount ?? 0);
+    if (!Number.isFinite(initAmt) || initAmt < 0) {
+      throw new Error('Initial payment must be a valid non-negative amount.');
+    }
+    if (initAmt > expectedTotal + 0.01) {
+      throw new Error(
+        `Payment received (${formatMoney(initAmt, org.currency_symbol)}) cannot exceed grand total (${formatMoney(expectedTotal, org.currency_symbol)}).`,
+      );
+    }
+  }
 
   if (isPreview()) {
     const db = loadPreviewDB();
+
+    // Enforce tracked inventory stock availability before committing
+    for (const [catId, neededQty] of stockDemand.entries()) {
+      const cat = db.catalog.find((c) => c.id === catId);
+      if (cat && cat.track_stock && neededQty > cat.stock_qty) {
+        throw new Error(
+          `Insufficient stock for "${cat.name}": requested ${neededQty}, only ${cat.stock_qty} available.`,
+        );
+      }
+    }
+
     let customerId = payload.customer_id || null;
     let customerName = 'Walk-in Customer';
     let customerMobile = '';
@@ -433,15 +885,25 @@ export async function createBill(payload: CreateBillPayload): Promise<{ invoice:
         customerMobile = found.mobile;
       }
     } else if (payload.new_customer?.name.trim()) {
+      const digits = sanitizeDigits(payload.new_customer.mobile || '', 12);
+      const normMob = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+      if (normMob) {
+        const dup = db.customers.find((c) => c.mobile === normMob);
+        if (dup) {
+          throw new Error(
+            `Mobile ${normMob} already belongs to "${dup.name}". Switch to Existing Customer to select them.`,
+          );
+        }
+      }
       const createdCust: Customer = {
         id: ++db.nextId,
         org_id: org.id,
         customer_code: `${org.numbering_config.customer_prefix || 'C'}-${nextCustSeq++}`,
         name: payload.new_customer.name.trim(),
-        mobile: (payload.new_customer.mobile || '').replace(/[^0-9+]/g, ''),
+        mobile: normMob,
         gender: payload.new_customer.gender || '',
         age: null,
-        address: payload.new_customer.address || '',
+        address: (payload.new_customer.address || '').trim(),
         email: '',
         gstin: '',
         notes: '',
@@ -812,13 +1274,34 @@ export async function recordPayment(input: {
   reference_no?: string;
   notes?: string;
 }): Promise<Invoice> {
+  const org = requireOrg();
   const clientRequestId = makeUuid();
+
+  if (input.payment_type === 'refund') {
+    requireAdmin('issue payment refunds');
+  }
+  const amtErr = validateMoney(Number(input.amount), { min: 0.01, label: 'Payment amount' });
+  if (amtErr) throw new Error(amtErr);
 
   if (isPreview()) {
     const db = loadPreviewDB();
     const inv = db.invoices.find((i) => i.id === input.invoice_id);
     if (!inv) throw new Error('Invoice not found');
-    const signedAmt = input.payment_type === 'refund' ? -Math.abs(input.amount) : Math.abs(input.amount);
+    if (inv.status === 'cancelled' && input.payment_type !== 'refund') {
+      throw new Error('Cannot collect payments on a cancelled invoice.');
+    }
+    const cleanAmt = Number(Number(input.amount).toFixed(2));
+    if (input.payment_type !== 'refund' && cleanAmt > inv.balance_due + 0.01) {
+      throw new Error(
+        `Amount exceeds remaining balance due (${formatMoney(inv.balance_due, org.currency_symbol)}).`,
+      );
+    }
+    if (input.payment_type === 'refund' && cleanAmt > inv.paid_amount + 0.01) {
+      throw new Error(
+        `Refund cannot exceed total paid amount (${formatMoney(inv.paid_amount, org.currency_symbol)}).`,
+      );
+    }
+    const signedAmt = input.payment_type === 'refund' ? -Math.abs(cleanAmt) : Math.abs(cleanAmt);
     db.payments.unshift({
       id: ++db.nextId,
       org_id: inv.org_id,
@@ -872,16 +1355,22 @@ export async function updateItemWorkStatus(
   status: WorkStatus,
   note = '',
 ): Promise<Invoice> {
+  if (status === 'cancelled') {
+    requireAdmin('cancel order items');
+  }
   if (isPreview()) {
     const db = loadPreviewDB();
     const item = db.items.find((i) => i.id === itemId);
     if (!item) throw new Error('Item not found');
+    const inv = db.invoices.find((i) => i.id === item.invoice_id);
+    if (inv?.status === 'cancelled') {
+      throw new Error('Cannot update work status on a cancelled invoice.');
+    }
     item.work_status = status;
     if (status === 'delivered' || status === 'completed') {
       item.delivered_at = item.delivered_at || new Date().toISOString();
     }
-    const inv = db.invoices.find((i) => i.id === item.invoice_id);
-    if (inv && inv.status !== 'cancelled') {
+    if (inv) {
       const openWork = db.items.filter(
         (it) => it.invoice_id === inv.id && !['delivered', 'completed', 'cancelled'].includes(it.work_status),
       ).length;
@@ -912,6 +1401,39 @@ export async function updateItemWorkStatus(
   return (await getInvoiceDetail(invId))!;
 }
 
+export async function cancelInvoice(invoiceId: number): Promise<Invoice> {
+  requireAdmin('cancel an invoice');
+  if (isPreview()) {
+    const db = loadPreviewDB();
+    const inv = db.invoices.find((i) => i.id === invoiceId);
+    if (!inv) throw new Error('Invoice not found');
+    if (inv.status === 'cancelled') return (await getInvoiceDetail(invoiceId))!;
+
+    inv.status = 'cancelled';
+    const invItems = db.items.filter((it) => it.invoice_id === invoiceId);
+    invItems.forEach((it) => {
+      if (it.work_status !== 'cancelled') {
+        if (it.catalog_item_id) {
+          const cat = db.catalog.find((c) => c.id === it.catalog_item_id);
+          if (cat && cat.track_stock) {
+            cat.stock_qty = Number((cat.stock_qty + it.quantity).toFixed(2));
+          }
+        }
+        it.work_status = 'cancelled';
+      }
+    });
+    savePreviewDB(db);
+    return (await getInvoiceDetail(invoiceId))!;
+  }
+
+  const sb = getSupabaseClient();
+  if (!sb) throw new Error('Not connected to Supabase');
+  const { error: invErr } = await sb.from('invoices').update({ status: 'cancelled' }).eq('id', invoiceId);
+  if (invErr) throw new Error(invErr.message);
+  await sb.from('invoice_items').update({ work_status: 'cancelled' }).eq('invoice_id', invoiceId);
+  return (await getInvoiceDetail(invoiceId))!;
+}
+
 export async function updateItemAddonsAndCharges(
   item: InvoiceItem,
   addons: Record<string, AddonSelection>,
@@ -919,6 +1441,19 @@ export async function updateItemAddonsAndCharges(
   unitPrice: number,
 ): Promise<Invoice> {
   const org = requireOrg();
+  const rateErr = validateMoney(Number(unitPrice), { min: 0, label: 'Base rate' });
+  if (rateErr) throw new Error(rateErr);
+  for (const [, a] of Object.entries(addons)) {
+    if (a.needed) {
+      const aErr = validateMoney(Number(a.charge), { min: 0, label: `${a.label || 'Add-on'} charge` });
+      if (aErr) throw new Error(aErr);
+    }
+  }
+  for (const c of customCharges) {
+    const cErr = validateMoney(Number(c.charge), { min: 0, label: `${c.label || 'Custom'} charge` });
+    if (cErr) throw new Error(cErr);
+  }
+
   const addonUnit = Object.values(addons).reduce((s, a) => s + (a.needed ? Math.max(0, Number(a.charge) || 0) : 0), 0);
   const customUnit = customCharges.reduce((s, c) => s + Math.max(0, Number(c.charge) || 0), 0);
   const base = Math.max(0, (unitPrice + addonUnit + customUnit) * item.quantity - item.discount_amount);
@@ -929,6 +1464,10 @@ export async function updateItemAddonsAndCharges(
     const db = loadPreviewDB();
     const target = db.items.find((i) => i.id === item.id);
     if (!target) throw new Error('Item not found');
+    const parentInv = db.invoices.find((i) => i.id === item.invoice_id);
+    if (parentInv?.status === 'cancelled') {
+      throw new Error('Cannot edit charges on a cancelled invoice.');
+    }
     target.addons = addons;
     target.custom_charges = customCharges;
     target.unit_price = unitPrice;
@@ -991,6 +1530,9 @@ export async function updateItemAddonsAndCharges(
 // Admin Analytics, Day-End Cash Book, Staff & Backup
 // ---------------------------------------------------------------------------
 export async function getOrgAnalytics(fromDate: string, toDate: string): Promise<OrgAnalytics> {
+  requireAdmin('view analytics and financial reports');
+  const rangeErr = validateDateRange(fromDate, toDate);
+  if (rangeErr) throw new Error(rangeErr);
   if (isPreview()) {
     const db = loadPreviewDB();
     const today = new Date().toISOString().slice(0, 10);
@@ -1051,6 +1593,7 @@ export async function getOrgAnalytics(fromDate: string, toDate: string): Promise
 }
 
 export async function getDayCashbook(date: string): Promise<DayCashbook> {
+  requireAdmin('view the day-end cash book');
   if (isPreview()) {
     const db = loadPreviewDB();
     const staffName = useAppStore.getState().profile?.full_name || 'Owner';
@@ -1081,9 +1624,10 @@ export async function getDayCashbook(date: string): Promise<DayCashbook> {
 }
 
 export async function listOrgStaff(): Promise<UserProfile[]> {
+  requireAdmin('view shop team accounts');
   if (isPreview()) {
-    const p = useAppStore.getState().profile;
-    return p ? [p] : [];
+    const org = requireOrg();
+    return loadLocalUsers().filter((u) => u.org_id === org.id);
   }
   const sb = getSupabaseClient();
   if (!sb) return [];
@@ -1093,9 +1637,78 @@ export async function listOrgStaff(): Promise<UserProfile[]> {
 }
 
 export async function invokeManageStaff(body: Record<string, unknown>): Promise<unknown> {
+  requireAdmin('create or modify user accounts');
   if (isPreview()) {
-    throw new Error('Staff account creation requires a connected Supabase project with Edge Function manage-staff deployed.');
+    const org = requireOrg();
+    const currentUser = useAppStore.getState().profile;
+    const users = loadLocalUsers();
+    const action = String(body.action || '');
+
+    if (action === 'create') {
+      const fullName = String(body.full_name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const role = body.role === 'admin' ? 'admin' : 'staff';
+
+      const nameErr = validatePersonName(fullName, 'Full name');
+      if (nameErr) throw new Error(nameErr);
+      const emailErr = validateEmail(email, true);
+      if (emailErr) throw new Error(emailErr);
+      const passErr = validatePassword(password);
+      if (passErr) throw new Error(passErr);
+
+      if (users.some((u) => u.email.toLowerCase() === email)) {
+        throw new Error('A user with this email already exists.');
+      }
+      const created: LocalAccount = {
+        id: `local-user-${Date.now()}`,
+        org_id: org.id,
+        full_name: fullName,
+        username: email.split('@')[0],
+        email,
+        password,
+        role,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+      saveLocalUsers([...users, created]);
+      return { ok: true, profile: created };
+    }
+
+    if (action === 'toggle_active') {
+      const targetId = String(body.user_id || '');
+      const isActive = Boolean(body.is_active);
+      if (targetId === currentUser?.id) {
+        throw new Error('You cannot disable your own active account.');
+      }
+      const target = users.find((u) => u.id === targetId && u.org_id === org.id);
+      if (!target) throw new Error('User not found.');
+      if (!isActive && (target.role === 'admin' || target.role === 'super_admin')) {
+        const activeAdmins = users.filter(
+          (u) => u.org_id === org.id && u.is_active && (u.role === 'admin' || u.role === 'super_admin'),
+        );
+        if (activeAdmins.length <= 1) {
+          throw new Error('Cannot disable the last active Admin account.');
+        }
+      }
+      const updated = users.map((u) => (u.id === targetId ? { ...u, is_active: isActive } : u));
+      saveLocalUsers(updated);
+      return { ok: true };
+    }
+
+    if (action === 'reset_password') {
+      const targetId = String(body.user_id || '');
+      const newPassword = String(body.new_password || '');
+      const passErr = validatePassword(newPassword);
+      if (passErr) throw new Error(passErr);
+      const updated = users.map((u) => (u.id === targetId ? { ...u, password: newPassword } : u));
+      saveLocalUsers(updated);
+      return { ok: true };
+    }
+
+    throw new Error('Unsupported action');
   }
+
   const sb = getSupabaseClient();
   if (!sb) throw new Error('Not connected to Supabase');
   const { data, error } = await sb.functions.invoke('manage-staff', { body });

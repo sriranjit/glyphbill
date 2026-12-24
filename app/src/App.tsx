@@ -12,14 +12,19 @@ import { HistoryView } from './features/history/HistoryView';
 import { SetupWizard } from './features/onboarding/SetupWizard';
 import { InvoiceDetailView } from './features/orders/InvoiceDetailView';
 import { BrandingSettings } from './features/settings/BrandingSettings';
-import { TenantsView } from './features/tenants/TenantsView';
 
 export default function App() {
   const mode = useAppStore((s) => s.mode);
   const activeNav = useAppStore((s) => s.activeNav);
   const selectedInvoiceId = useAppStore((s) => s.selectedInvoiceId);
+  const profile = useAppStore((s) => s.profile);
+  const org = useAppStore((s) => s.organization);
+  const setActiveNav = useAppStore((s) => s.setActiveNav);
   const initialize = useAppStore((s) => s.initialize);
   const refreshSyncQueue = useAppStore((s) => s.refreshSyncQueue);
+
+  const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
+  const canViewHistory = isAdmin || (org?.staff_permissions?.can_view_history ?? true);
 
   useEffect(() => {
     void initialize();
@@ -30,6 +35,16 @@ export default function App() {
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
   }, [initialize, refreshSyncQueue]);
+
+  // Strict route guard if user switches to Staff while viewing an Admin screen
+  useEffect(() => {
+    if (mode !== 'ready') return;
+    if (!isAdmin && (activeNav === 'analytics' || activeNav === 'settings')) {
+      setActiveNav('dashboard');
+    } else if (!canViewHistory && activeNav === 'history') {
+      setActiveNav('dashboard');
+    }
+  }, [mode, isAdmin, canViewHistory, activeNav, setActiveNav]);
 
   if (mode === 'loading') {
     return (
@@ -60,10 +75,9 @@ export default function App() {
           {activeNav === 'new_bill' && <NewBillView />}
           {activeNav === 'customers' && <CustomersView />}
           {activeNav === 'catalog' && <CatalogView />}
-          {activeNav === 'history' && <HistoryView />}
-          {activeNav === 'analytics' && <AnalyticsView />}
-          {activeNav === 'settings' && <BrandingSettings />}
-          {activeNav === 'tenants' && <TenantsView />}
+          {activeNav === 'history' && canViewHistory && <HistoryView />}
+          {activeNav === 'analytics' && isAdmin && <AnalyticsView />}
+          {activeNav === 'settings' && isAdmin && <BrandingSettings />}
         </>
       )}
     </AppShell>

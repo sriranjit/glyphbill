@@ -3,6 +3,7 @@ import { Calendar, Search, X } from 'lucide-react';
 import { listInvoices } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
 import { useAppStore } from '../../core/store';
+import { validateDateRange } from '../../core/validation';
 import type { Invoice } from '../../types/database';
 
 export function HistoryView() {
@@ -31,52 +32,68 @@ export function HistoryView() {
     }
   }, []);
 
+  const rangeError = validateDateRange(fromDate, toDate);
+
   useEffect(() => {
+    if (rangeError) return;
     const t = setTimeout(() => void load({ q: search, from: fromDate, to: toDate }), 180);
     return () => clearTimeout(t);
-  }, [search, fromDate, toDate, load]);
+  }, [search, fromDate, toDate, rangeError, load]);
 
   if (!org) return null;
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Completed &amp; Delivered History</h1>
-        <p className="mt-0.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+        <h1 className="text-xl font-semibold tracking-tight">Completed &amp; Delivered History</h1>
+        <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
           Search archived bills by customer name, phone, invoice number, or date range.
         </p>
       </div>
 
-      <div className="gb-card p-4 grid gap-3 md:grid-cols-12">
-        <div className="relative md:col-span-5">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, mobile, invoice #, or order #…"
-            className="gb-input pl-9"
-          />
+      <div className="gb-card p-4 space-y-2.5">
+        <div className="grid gap-3 md:grid-cols-12">
+          <div className="relative md:col-span-5">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, mobile, invoice #, or order #…"
+              className="gb-input pl-9"
+            />
+          </div>
+          <div className="flex items-center gap-2 md:col-span-3">
+            <Calendar size={14} style={{ color: 'var(--fg-muted)' }} />
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className={`gb-input tabular text-xs ${rangeError ? 'gb-input-error' : ''}`}
+            />
+          </div>
+          <div className="flex items-center gap-2 md:col-span-3">
+            <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>to</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className={`gb-input tabular text-xs ${rangeError ? 'gb-input-error' : ''}`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setFromDate('');
+              setToDate('');
+            }}
+            className="gb-btn gb-btn-secondary text-xs md:col-span-1"
+            title="Clear filters"
+          >
+            <X size={14} />
+          </button>
         </div>
-        <div className="flex items-center gap-2 md:col-span-3">
-          <Calendar size={14} style={{ color: 'var(--fg-muted)' }} />
-          <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="gb-input tabular text-xs" />
-        </div>
-        <div className="flex items-center gap-2 md:col-span-3">
-          <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>to</span>
-          <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="gb-input tabular text-xs" />
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSearch('');
-            setFromDate('');
-            setToDate('');
-          }}
-          className="gb-btn gb-btn-secondary text-xs md:col-span-1"
-          title="Clear filters"
-        >
-          <X size={14} />
-        </button>
+        {rangeError && <p className="gb-field-error">{rangeError}</p>}
       </div>
 
       <div className="gb-card overflow-hidden">

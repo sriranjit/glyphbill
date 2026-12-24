@@ -4,6 +4,12 @@ import { listCatalogItems, saveCatalogItem } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
 import { DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
+import {
+  blockInvalidNumberKeys,
+  validateMoney,
+  validatePercent,
+  validatePrefix,
+} from '../../core/validation';
 import type { CatalogItem, ItemType } from '../../types/database';
 
 interface EditableCatalogForm {
@@ -33,15 +39,16 @@ export function CatalogView() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<EditableCatalogForm | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setItems(await listCatalogItems(isAdmin));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load catalog');
+      setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to load catalog' });
     } finally {
       setLoading(false);
     }
@@ -73,17 +80,69 @@ export function CatalogView() {
     );
   });
 
+  const clearErr = (key: string) => {
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.name.trim()) return;
+    if (!editing) return;
+
+    const errs: Record<string, string> = {};
+    const cleanName = editing.name.trim();
+    if (cleanName.length < 2) {
+      errs.name = 'Item name must be at least 2 characters.';
+    } else if (cleanName.length > 80) {
+      errs.name = 'Item name must be under 80 characters.';
+    } else if (items.some((it) => it.name.trim().toLowerCase() === cleanName.toLowerCase() && it.id !== editing.id)) {
+      errs.name = `An item named "${cleanName}" already exists.`;
+    }
+
+    const priceErr = validateMoney(editing.unit_price, { min: 0, label: 'Selling rate' });
+    if (priceErr) errs.unit_price = priceErr;
+
+    const costErr = validateMoney(editing.cost_price, { min: 0, label: 'Cost price' });
+    if (costErr) errs.cost_price = costErr;
+
+    if (editing.item_type !== 'retail_product') {
+      const pErr = validatePrefix(editing.code_prefix);
+      if (pErr) errs.code_prefix = pErr;
+      if (!Number.isInteger(editing.next_seq) || editing.next_seq < 1 || editing.next_seq > 9999999) {
+        errs.next_seq = 'Sequence must be a whole number >= 1.';
+      }
+    } else {
+      const sErr = validateMoney(editing.stock_qty, { min: 0, label: 'Stock quantity' });
+      if (sErr) errs.stock_qty = sErr;
+      const aErr = validateMoney(editing.low_stock_alert, { min: 0, label: 'Low stock alert' });
+      if (aErr) errs.low_stock_alert = aErr;
+    }
+
+    if (org.gst_config.enabled) {
+      const tErr = validatePercent(editing.tax_rate, 28, 'GST rate');
+      if (tErr) errs.tax_rate = tErr;
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
     setSaving(true);
-    setError(null);
+    setFeedback(null);
     try {
       await saveCatalogItem(editing);
       setEditing(null);
+      setFieldErrors({});
+      setFeedback({ kind: 'ok', text: `Catalog item "${cleanName}" saved.` });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save item');
+      setFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to save item' });
     } finally {
       setSaving(false);
     }
@@ -104,20 +163,22 @@ export function CatalogView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight">
             {org.enabled_modules.inventory ? 'Catalog & Inventory' : 'Garments, Services & Rates'}
           </h1>
-          <p className="mt-0.5 text-sm" style={{ color: 'var(--fg-muted)' }}>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
             {isAdmin
               ? 'Manage pricing, order prefixes, stock levels, and measurement templates.'
-              : 'View active items and standard rates (Admin login required to modify pricing).'}
+              : 'Read-only rate card (Admin access required to edit pricing or view cost price).'}
           </p>
         </div>
 
         {isAdmin && (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setFieldErrors({});
+              setFeedback(null);
               setEditing({
                 name: '',
                 sku: '',
@@ -133,30 +194,40 @@ export function CatalogView() {
                 low_stock_alert: 5,
                 measurement_keys: [],
                 is_active: true,
-              })
-            }
+              });
+            }}
             className="gb-btn gb-btn-primary"
           >
-            <Plus size={16} />
+            <Plus size={15} />
             Add Item
           </button>
         )}
       </div>
 
-      {error && (
+      {feedback && (
         <div
-          className="rounded-lg px-4 py-2.5 text-sm"
-          style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+          className="rounded-lg px-4 py-2.5 text-xs font-medium"
+          style={{
+            backgroundColor: feedback.kind === 'ok' ? 'var(--success-soft)' : 'var(--danger-soft)',
+            color: feedback.kind === 'ok' ? 'var(--success)' : 'var(--danger)',
+          }}
         >
-          {error}
+          {feedback.text}
         </div>
       )}
 
       {editing && isAdmin && (
-        <form onSubmit={handleSubmit} className="gb-card p-6 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="gb-card p-5 space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">{editing.id ? 'Edit Catalog Item' : 'New Catalog Item'}</h2>
-            <button type="button" onClick={() => setEditing(null)} className="gb-btn gb-btn-ghost p-1.5">
+            <h2 className="text-sm font-semibold">{editing.id ? 'Edit Catalog Item' : 'New Catalog Item'}</h2>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setFieldErrors({});
+              }}
+              className="gb-btn gb-btn-ghost p-1.5"
+            >
               <X size={16} />
             </button>
           </div>
@@ -165,22 +236,29 @@ export function CatalogView() {
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium">Item / Garment Name *</label>
               <input
-                required
                 value={editing.name}
-                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                maxLength={80}
+                onChange={(e) => {
+                  setEditing({ ...editing, name: e.target.value });
+                  clearErr('name');
+                }}
                 placeholder="e.g., Lining Blouse, Cotton Kurti"
-                className="gb-input"
+                className={`gb-input ${fieldErrors.name ? 'gb-input-error' : ''}`}
               />
+              {fieldErrors.name && <p className="gb-field-error">{fieldErrors.name}</p>}
             </div>
+
             <div>
               <label className="mb-1 block text-xs font-medium">Category</label>
               <input
                 value={editing.category}
+                maxLength={40}
                 onChange={(e) => setEditing({ ...editing, category: e.target.value })}
                 placeholder="Blouse / Ready-Made"
                 className="gb-input"
               />
             </div>
+
             <div>
               <label className="mb-1 block text-xs font-medium">Item Type</label>
               <select
@@ -203,42 +281,74 @@ export function CatalogView() {
                 type="number"
                 min={0}
                 step="0.01"
+                onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
                 value={editing.unit_price}
-                onChange={(e) => setEditing({ ...editing, unit_price: parseFloat(e.target.value) || 0 })}
-                className="gb-input tabular"
+                onChange={(e) => {
+                  setEditing({ ...editing, unit_price: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                  clearErr('unit_price');
+                }}
+                className={`gb-input tabular ${fieldErrors.unit_price ? 'gb-input-error' : ''}`}
               />
+              {fieldErrors.unit_price && <p className="gb-field-error">{fieldErrors.unit_price}</p>}
             </div>
+
             <div>
               <label className="mb-1 block text-xs font-medium">Cost Price (Admin Only)</label>
               <input
                 type="number"
                 min={0}
                 step="0.01"
+                onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
                 value={editing.cost_price}
-                onChange={(e) => setEditing({ ...editing, cost_price: parseFloat(e.target.value) || 0 })}
-                className="gb-input tabular"
+                onChange={(e) => {
+                  setEditing({ ...editing, cost_price: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                  clearErr('cost_price');
+                }}
+                className={`gb-input tabular ${fieldErrors.cost_price ? 'gb-input-error' : ''}`}
               />
+              {fieldErrors.cost_price ? (
+                <p className="gb-field-error">{fieldErrors.cost_price}</p>
+              ) : editing.cost_price > editing.unit_price && editing.unit_price > 0 ? (
+                <p className="mt-1 text-[11px]" style={{ color: 'var(--warning)' }}>
+                  Note: Cost price is higher than selling rate.
+                </p>
+              ) : null}
             </div>
+
             {editing.item_type !== 'retail_product' ? (
               <>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Order Prefix (e.g. BL)</label>
                   <input
+                    maxLength={6}
                     value={editing.code_prefix}
-                    onChange={(e) => setEditing({ ...editing, code_prefix: e.target.value.toUpperCase() })}
+                    onChange={(e) => {
+                      setEditing({
+                        ...editing,
+                        code_prefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                      });
+                      clearErr('code_prefix');
+                    }}
                     placeholder="BL"
-                    className="gb-input tabular uppercase"
+                    className={`gb-input tabular uppercase ${fieldErrors.code_prefix ? 'gb-input-error' : ''}`}
                   />
+                  {fieldErrors.code_prefix && <p className="gb-field-error">{fieldErrors.code_prefix}</p>}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Next Sequence #</label>
                   <input
                     type="number"
                     min={1}
+                    step={1}
+                    onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
                     value={editing.next_seq}
-                    onChange={(e) => setEditing({ ...editing, next_seq: parseInt(e.target.value, 10) || 101 })}
-                    className="gb-input tabular"
+                    onChange={(e) => {
+                      setEditing({ ...editing, next_seq: parseInt(e.target.value, 10) || 1 });
+                      clearErr('next_seq');
+                    }}
+                    className={`gb-input tabular ${fieldErrors.next_seq ? 'gb-input-error' : ''}`}
                   />
+                  {fieldErrors.next_seq && <p className="gb-field-error">{fieldErrors.next_seq}</p>}
                 </div>
               </>
             ) : (
@@ -246,36 +356,66 @@ export function CatalogView() {
                 <div>
                   <label className="mb-1 block text-xs font-medium">SKU / Barcode</label>
                   <input
+                    maxLength={32}
                     value={editing.sku}
                     onChange={(e) => setEditing({ ...editing, sku: e.target.value })}
                     className="gb-input tabular"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium">Stock Qty</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={editing.stock_qty}
-                    onChange={(e) => setEditing({ ...editing, stock_qty: parseFloat(e.target.value) || 0 })}
-                    className="gb-input tabular"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">Stock Qty</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
+                      value={editing.stock_qty}
+                      onChange={(e) => {
+                        setEditing({ ...editing, stock_qty: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                        clearErr('stock_qty');
+                      }}
+                      className={`gb-input tabular ${fieldErrors.stock_qty ? 'gb-input-error' : ''}`}
+                    />
+                    {fieldErrors.stock_qty && <p className="gb-field-error">{fieldErrors.stock_qty}</p>}
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">Low Alert</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      onKeyDown={(e) => blockInvalidNumberKeys(e, false)}
+                      value={editing.low_stock_alert}
+                      onChange={(e) => {
+                        setEditing({ ...editing, low_stock_alert: e.target.value === '' ? 0 : parseInt(e.target.value, 10) });
+                        clearErr('low_stock_alert');
+                      }}
+                      className={`gb-input tabular ${fieldErrors.low_stock_alert ? 'gb-input-error' : ''}`}
+                    />
+                    {fieldErrors.low_stock_alert && <p className="gb-field-error">{fieldErrors.low_stock_alert}</p>}
+                  </div>
                 </div>
               </>
             )}
 
             {org.gst_config.enabled && (
               <div>
-                <label className="mb-1 block text-xs font-medium">GST Rate (%)</label>
+                <label className="mb-1 block text-xs font-medium">GST Rate (0–28%)</label>
                 <input
                   type="number"
                   min={0}
                   max={28}
                   step="0.5"
+                  onKeyDown={(e) => blockInvalidNumberKeys(e, true)}
                   value={editing.tax_rate}
-                  onChange={(e) => setEditing({ ...editing, tax_rate: parseFloat(e.target.value) || 0 })}
-                  className="gb-input tabular"
+                  onChange={(e) => {
+                    setEditing({ ...editing, tax_rate: e.target.value === '' ? 0 : parseFloat(e.target.value) });
+                    clearErr('tax_rate');
+                  }}
+                  className={`gb-input tabular ${fieldErrors.tax_rate ? 'gb-input-error' : ''}`}
                 />
+                {fieldErrors.tax_rate && <p className="gb-field-error">{fieldErrors.tax_rate}</p>}
               </div>
             )}
 
@@ -319,7 +459,14 @@ export function CatalogView() {
           )}
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setEditing(null)} className="gb-btn gb-btn-secondary">
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setFieldErrors({});
+              }}
+              className="gb-btn gb-btn-secondary"
+            >
               Cancel
             </button>
             <button type="submit" disabled={saving} className="gb-btn gb-btn-primary">
@@ -421,7 +568,8 @@ export function CatalogView() {
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              setFieldErrors({});
                               setEditing({
                                 id: item.id,
                                 name: item.name,
@@ -438,8 +586,8 @@ export function CatalogView() {
                                 low_stock_alert: item.low_stock_alert,
                                 measurement_keys: item.measurement_keys || [],
                                 is_active: item.is_active,
-                              })
-                            }
+                              });
+                            }}
                             className="gb-btn gb-btn-ghost py-1 px-2 text-xs"
                           >
                             <Edit3 size={13} />
