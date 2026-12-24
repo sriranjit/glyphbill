@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, ImagePlus, Save, Shield } from 'lucide-react';
 import { NumericInput } from '../../components/NumericInput';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { BRAND_SWATCHES } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import {
@@ -396,35 +397,34 @@ export function BrandingSettings() {
 
         {/* Right Column: Modules + Staff Rules + User Accounts */}
         <div className="space-y-5 lg:col-span-5">
-          <section className="gb-card space-y-2.5 p-5">
-            <h2 className="text-sm font-semibold">Enabled Modules</h2>
-            {(
-              [
-                ['tailoring', 'Tailoring & Measurements'],
-                ['inventory', 'Inventory & Stock Tracking'],
-                ['gst', 'GST Tax Calculation'],
-                ['thermal_print', '80mm Thermal Receipts'],
-                ['job_slip', 'Workshop Cutting Job Slips'],
-              ] as const
-            ).map(([key, label]) => (
-              <label
-                key={key}
-                className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs cursor-pointer"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
-              >
-                <span>{label}</span>
-                <input
-                  type="checkbox"
-                  checked={modules[key]}
-                  onChange={() => setModules((m) => ({ ...m, [key]: !m[key] }))}
-                  className="h-4 w-4 accent-[var(--accent)]"
-                />
-              </label>
-            ))}
+          <section className="gb-card overflow-hidden">
+            <div className="px-5 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
+              <h2 className="text-sm font-semibold">Enabled Modules</h2>
+            </div>
+            <div className="divide-y px-4 py-1" style={{ borderColor: 'var(--border)' }}>
+              {(
+                [
+                  ['tailoring', 'Tailoring & Measurements', 'Garment orders, measurement profiles, and workshop stages'],
+                  ['inventory', 'Inventory & Stock Tracking', 'Track item stock quantities and low-stock alerts'],
+                  ['gst', 'GST Tax Calculation', 'Split CGST / SGST line taxes on invoices'],
+                  ['thermal_print', '80mm Thermal Receipts', 'Compact thermal printer receipts alongside A4'],
+                  ['job_slip', 'Workshop Cutting Job Slips', 'Price-free measurement slips with order QR codes'],
+                ] as const
+              ).map(([key, label, desc]) => (
+                <div key={key} style={{ borderColor: 'var(--border)' }}>
+                  <ToggleSwitch
+                    checked={modules[key]}
+                    onChange={(checked) => setModules((m) => ({ ...m, [key]: checked }))}
+                    label={label}
+                    description={desc}
+                  />
+                </div>
+              ))}
+            </div>
           </section>
 
           {/* Staff Access & Discount Rules */}
-          <section className="gb-card space-y-3 p-5">
+          <section className="gb-card space-y-3.5 p-5">
             <div className="flex items-center gap-2">
               <Shield size={14} style={{ color: 'var(--fg-muted)' }} />
               <h2 className="text-sm font-semibold">Staff Role Rules</h2>
@@ -457,18 +457,14 @@ export function BrandingSettings() {
             </div>
             {fieldErrors.maxStaffDiscount && <p className="gb-field-error">{fieldErrors.maxStaffDiscount}</p>}
 
-            <label
-              className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs cursor-pointer"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
-            >
-              <span>Allow Staff to view Completed History</span>
-              <input
-                type="checkbox"
+            <div style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+              <ToggleSwitch
                 checked={staffViewHistory}
-                onChange={(e) => setStaffViewHistory(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
+                onChange={setStaffViewHistory}
+                label="Allow Staff to view Completed History"
+                description="Show past delivered and paid invoices in the Staff sidebar"
               />
-            </label>
+            </div>
 
             <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
               Enforced automatically: Staff cannot access Analytics, Cash Book, Cost Prices, Settings, User Accounts, Invoice Cancellation, or Refunds.

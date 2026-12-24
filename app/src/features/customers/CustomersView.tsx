@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Edit3, Phone, Plus, Ruler, Save, Search, UserPlus, X } from 'lucide-react';
+import { ChevronRight, Edit3, Phone, Plus, Ruler, Save, Search, UserPlus, X } from 'lucide-react';
 import { NumericInput } from '../../components/NumericInput';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import {
   listCustomers,
   listMeasurementProfiles,
@@ -207,7 +208,7 @@ export function CustomersView() {
 
       {/* Inline Create/Edit Customer Form */}
       {editingCustomer && (
-        <form onSubmit={handleSaveCustomer} noValidate className="gb-card p-5 space-y-4">
+        <form onSubmit={handleSaveCustomer} noValidate className="gb-card gb-pop-enter p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">
               {editingCustomer.id ? 'Edit Customer' : 'New Customer'}
@@ -403,13 +404,16 @@ export function CustomersView() {
                       setEditingProfile(null);
                       setProfileErrors({});
                     }}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left bg-transparent border-0 cursor-pointer transition-colors"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left border-0 cursor-pointer transition-all hover:bg-[var(--bg-hover)]"
                     style={{
-                      backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
+                      background: active ? 'var(--tab-active-bg)' : 'transparent',
                     }}
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-medium" style={{ color: 'var(--fg-primary)' }}>
+                      <div
+                        className="truncate font-medium"
+                        style={{ color: active ? 'var(--tab-active-fg)' : 'var(--fg-primary)' }}
+                      >
                         {c.name}
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-xs tabular" style={{ color: 'var(--fg-muted)' }}>
@@ -422,6 +426,14 @@ export function CustomersView() {
                         )}
                       </div>
                     </div>
+                    <ChevronRight
+                      size={14}
+                      className="shrink-0 transition-transform"
+                      style={{
+                        color: active ? 'var(--tab-active-fg)' : 'var(--fg-faint)',
+                        opacity: active ? 1 : 0.4,
+                      }}
+                    />
                   </button>
                 );
               })
@@ -498,7 +510,7 @@ export function CustomersView() {
                     <form
                       onSubmit={handleSaveProfile}
                       noValidate
-                      className="rounded-xl border p-4 space-y-4"
+                      className="gb-pop-enter rounded-xl border p-4 space-y-4"
                       style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-subtle)' }}
                     >
                       {profileErrors._form && (
@@ -507,7 +519,7 @@ export function CustomersView() {
                         </div>
                       )}
 
-                      <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                           <label className="mb-1 block text-xs font-medium">Profile Name *</label>
                           <input
@@ -536,15 +548,13 @@ export function CustomersView() {
                             className="gb-input"
                           />
                         </div>
-                        <label className="flex items-end gap-2 pb-2 text-xs font-medium cursor-pointer">
-                          <input
-                            type="checkbox"
+                        <div className="sm:col-span-2">
+                          <ToggleSwitch
                             checked={editingProfile.is_default}
-                            onChange={(e) => setEditingProfile({ ...editingProfile, is_default: e.target.checked })}
-                            className="h-4 w-4 accent-[var(--accent)]"
+                            onChange={(checked) => setEditingProfile({ ...editingProfile, is_default: checked })}
+                            label="Default fit for auto-fill"
                           />
-                          Default fit for auto-fill
-                        </label>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
@@ -606,14 +616,13 @@ export function CustomersView() {
                       No measurement profiles saved yet. Add a profile here or save measurements during booking.
                     </p>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
                       {profiles.map((p) => {
                         const entries = Object.entries(p.measurements || {}).filter(([, v]) => v);
                         return (
                           <div
                             key={p.id}
-                            className="rounded-xl border p-4 space-y-2.5"
-                            style={{ borderColor: 'var(--border)' }}
+                            className="py-3.5 first:pt-1 last:pb-0 space-y-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
@@ -642,9 +651,9 @@ export function CustomersView() {
                                     measurements: { ...p.measurements },
                                   });
                                 }}
-                                className="gb-btn gb-btn-ghost py-1 px-2 text-xs"
+                                className="gb-btn gb-btn-ghost gb-btn-sm"
                               >
-                                <Edit3 size={13} />
+                                <Edit3 size={12} />
                                 Edit
                               </button>
                             </div>
@@ -654,10 +663,10 @@ export function CustomersView() {
                                 return (
                                   <span
                                     key={k}
-                                    className="rounded-md px-2 py-1 text-xs tabular"
-                                    style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)' }}
+                                    className="rounded-md px-2 py-0.5 text-xs tabular"
+                                    style={{ backgroundColor: 'var(--bg-subtle)' }}
                                   >
-                                    <strong>{def?.code || k}:</strong> {v}
+                                    <strong style={{ color: 'var(--accent)' }}>{def?.code || k}</strong> {v}
                                   </span>
                                 );
                               })}

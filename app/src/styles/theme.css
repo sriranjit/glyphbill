@@ -2,21 +2,24 @@
 
 /* ==========================================================================
    GlyphBill Design System — GlyphBook Obsidian & Paper Surfaces
-   Restrained Emerald Teal Accent · Flat Desktop Precision
+   Luminous Emerald Gradient-Glass Buttons · Crisp Selected Tabs · Fluid Motion
    ========================================================================== */
 
 :root {
   color-scheme: light;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
   /* Light Theme — Exact GlyphBook Crisp Slate & Paper */
   --bg-chrome: #ebedf3;
   --bg-sidebar: #f5f6fa;
-  --bg-toolbar: #fafbfe;
+  --bg-toolbar: rgba(250, 251, 254, 0.82);
   --bg-canvas: #f7f8fb;
+  --bg-canvas-glow: radial-gradient(ellipse 65% 38% at 50% -12%, rgba(13, 148, 136, 0.065), transparent 70%);
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
   --bg-subtle: #eff1f6;
   --bg-hover: rgba(15, 23, 42, 0.045);
-  --bg-selection: rgba(15, 118, 110, 0.16);
+  --bg-selection: rgba(13, 148, 136, 0.16);
 
   --fg-primary: #181c28;
   --fg-secondary: #4a5268;
@@ -27,13 +30,13 @@
   --border-subtle: rgba(15, 23, 42, 0.06);
   --border-strong: #cdd2e0;
 
-  /* Restrained Slate-Emerald Accent (10% rule) */
-  --accent: #0f766e;
-  --accent-hover: #115e59;
-  --accent-solid: #0f766e;
-  --accent-solid-hover: #115e59;
-  --accent-soft: rgba(15, 118, 110, 0.09);
-  --accent-ring: rgba(15, 118, 110, 0.28);
+  /* GlyphBill Signature Emerald Teal */
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-solid: #0d9488;
+  --accent-solid-hover: #0f766e;
+  --accent-soft: rgba(13, 148, 136, 0.11);
+  --accent-ring: rgba(13, 148, 136, 0.30);
   --accent-fg: #ffffff;
 
   --success: #15803d;
@@ -48,25 +51,38 @@
   --kbd-bg: #eef0f6;
   --kbd-border: #d5dae7;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 22px 52px rgba(15, 23, 42, 0.15), 0 4px 14px rgba(15, 23, 42, 0.07);
 
-  /* Frosted Glass Button & Bar Surfaces (Light) */
-  --glass-primary-bg: rgba(15, 118, 110, 0.84);
-  --glass-primary-hover: rgba(17, 94, 89, 0.92);
-  --glass-primary-border: rgba(255, 255, 255, 0.28);
-  --glass-primary-highlight: rgba(255, 255, 255, 0.30);
-  --glass-primary-shadow: 0 3px 10px rgba(15, 118, 110, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  /* Luminous Gradient-Blur Buttons (Light) */
+  --btn-primary-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.92) 0%, rgba(13, 148, 136, 0.92) 55%, rgba(15, 118, 110, 0.96) 100%);
+  --btn-primary-hover: linear-gradient(135deg, rgba(20, 184, 166, 0.96) 0%, rgba(15, 118, 110, 0.96) 55%, rgba(17, 94, 89, 1) 100%);
+  --btn-primary-border: rgba(255, 255, 255, 0.32);
+  --btn-primary-shadow: 0 3px 12px rgba(13, 148, 136, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --btn-primary-hover-shadow: 0 6px 18px rgba(13, 148, 136, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
 
-  --glass-secondary-bg: rgba(255, 255, 255, 0.66);
-  --glass-secondary-hover: rgba(255, 255, 255, 0.86);
-  --glass-secondary-border: rgba(15, 23, 42, 0.11);
-  --glass-secondary-hover-border: rgba(15, 23, 42, 0.20);
-  --glass-secondary-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 244, 249, 0.72) 100%);
+  --btn-secondary-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(236, 240, 247, 0.88) 100%);
+  --btn-secondary-border: rgba(15, 23, 42, 0.11);
+  --btn-secondary-hover-border: rgba(15, 23, 42, 0.22);
+  --btn-secondary-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  /* Unmistakable Selected Tab Surfaces (Light) */
+  --tab-active-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(13, 148, 136, 0.09) 100%);
+  --tab-active-border: rgba(13, 148, 136, 0.36);
+  --tab-active-fg: #0f766e;
+  --tab-active-shadow: 0 2px 8px rgba(13, 148, 136, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+  --btn-danger-bg: linear-gradient(135deg, rgba(220, 38, 38, 0.90) 0%, rgba(185, 28, 28, 0.94) 100%);
+  --btn-danger-hover: linear-gradient(135deg, rgba(239, 68, 68, 0.95) 0%, rgba(185, 28, 28, 0.98) 100%);
+  --btn-danger-border: rgba(254, 202, 202, 0.35);
+  --btn-danger-shadow: 0 3px 12px rgba(185, 28, 28, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 
   --glass-bar-bg: rgba(250, 251, 254, 0.78);
-  --glass-ghost-hover: rgba(15, 23, 42, 0.06);
+  --glass-ghost-hover: rgba(15, 23, 42, 0.055);
+  --card-top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   --scrollbar-thumb: rgba(15, 23, 42, 0.15);
   --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
@@ -80,13 +96,14 @@
   color-scheme: dark;
   --bg-chrome: #0c0e14;
   --bg-sidebar: #11141c;
-  --bg-toolbar: #141822;
+  --bg-toolbar: rgba(20, 24, 34, 0.78);
   --bg-canvas: #171b26;
+  --bg-canvas-glow: radial-gradient(ellipse 68% 36% at 50% -14%, rgba(20, 184, 166, 0.085), transparent 72%);
   --bg-surface: #151923;
   --bg-elevated: #1d2230;
   --bg-subtle: #1f2433;
   --bg-hover: rgba(255, 255, 255, 0.05);
-  --bg-selection: rgba(20, 184, 166, 0.22);
+  --bg-selection: rgba(45, 212, 191, 0.24);
 
   --fg-primary: #e6eaf4;
   --fg-secondary: #a6b0c7;
@@ -97,49 +114,108 @@
   --border-subtle: rgba(255, 255, 255, 0.055);
   --border-strong: #343c52;
 
-  /* Restrained Emerald-Teal Accent — Calm & Authoritative */
-  --accent: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-solid: #0f766e;
-  --accent-solid-hover: #0d9488;
-  --accent-soft: rgba(20, 184, 166, 0.12);
-  --accent-ring: rgba(20, 184, 166, 0.34);
+  /* GlyphBill Signature Emerald Teal */
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-solid: #0d9488;
+  --accent-solid-hover: #14b8a6;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --accent-ring: rgba(45, 212, 191, 0.36);
   --accent-fg: #ffffff;
 
   --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.11);
+  --success-soft: rgba(74, 222, 128, 0.12);
   --warning: #fbbf24;
   --warning-soft: rgba(251, 191, 36, 0.12);
   --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger-soft: rgba(248, 113, 113, 0.13);
   --info: #60a5fa;
-  --info-soft: rgba(96, 165, 250, 0.12);
+  --info-soft: rgba(96, 165, 250, 0.13);
 
   --kbd-bg: #1f2433;
   --kbd-border: #30374b;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.22);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56), 0 6px 16px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.22), 0 10px 26px rgba(0, 0, 0, 0.14);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.40), 0 2px 6px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.62), 0 6px 18px rgba(0, 0, 0, 0.34);
 
-  /* Frosted Glass Button & Bar Surfaces (Dark Obsidian) */
-  --glass-primary-bg: rgba(15, 118, 110, 0.72);
-  --glass-primary-hover: rgba(13, 148, 136, 0.84);
-  --glass-primary-border: rgba(94, 234, 212, 0.34);
-  --glass-primary-highlight: rgba(255, 255, 255, 0.22);
-  --glass-primary-shadow: 0 4px 14px rgba(2, 44, 34, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  /* Luminous Emerald Gradient-Blur Buttons (Dark) */
+  --btn-primary-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.84) 0%, rgba(13, 148, 136, 0.80) 52%, rgba(6, 95, 70, 0.88) 100%);
+  --btn-primary-hover: linear-gradient(135deg, rgba(45, 212, 191, 0.86) 0%, rgba(16, 185, 129, 0.86) 52%, rgba(13, 148, 136, 0.92) 100%);
+  --btn-primary-border: rgba(94, 234, 212, 0.38);
+  --btn-primary-shadow: 0 4px 16px rgba(13, 148, 136, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --btn-primary-hover-shadow: 0 6px 22px rgba(20, 184, 166, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 
-  --glass-secondary-bg: rgba(31, 36, 51, 0.56);
-  --glass-secondary-hover: rgba(42, 49, 68, 0.74);
-  --glass-secondary-border: rgba(255, 255, 255, 0.11);
-  --glass-secondary-hover-border: rgba(255, 255, 255, 0.20);
-  --glass-secondary-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --btn-secondary-bg: linear-gradient(180deg, rgba(42, 49, 68, 0.62) 0%, rgba(27, 32, 46, 0.60) 100%);
+  --btn-secondary-hover: linear-gradient(180deg, rgba(52, 61, 84, 0.76) 0%, rgba(35, 41, 58, 0.74) 100%);
+  --btn-secondary-border: rgba(255, 255, 255, 0.11);
+  --btn-secondary-hover-border: rgba(255, 255, 255, 0.22);
+  --btn-secondary-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  /* Unmistakable Selected Tab Surfaces (Dark) */
+  --tab-active-bg: linear-gradient(135deg, rgba(20, 184, 166, 0.24) 0%, rgba(13, 148, 136, 0.12) 100%);
+  --tab-active-border: rgba(45, 212, 191, 0.44);
+  --tab-active-fg: #5eead4;
+  --tab-active-shadow: 0 2px 12px rgba(13, 148, 136, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --btn-danger-bg: linear-gradient(135deg, rgba(220, 38, 38, 0.80) 0%, rgba(153, 27, 27, 0.86) 100%);
+  --btn-danger-hover: linear-gradient(135deg, rgba(239, 68, 68, 0.88) 0%, rgba(185, 28, 28, 0.92) 100%);
+  --btn-danger-border: rgba(248, 113, 113, 0.36);
+  --btn-danger-shadow: 0 4px 14px rgba(185, 28, 28, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.20);
 
   --glass-bar-bg: rgba(17, 20, 28, 0.76);
   --glass-ghost-hover: rgba(255, 255, 255, 0.08);
+  --card-top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 
   --scrollbar-thumb: rgba(255, 255, 255, 0.12);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
+}
+
+/* ==========================================================================
+   Purposeful Keyframe Motion (Hardware-Accelerated · Reduced-Motion Safe)
+   ========================================================================== */
+
+@keyframes gbViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gbPopEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gbBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gbSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @layer base {
@@ -214,13 +290,35 @@
 }
 
 /* ==========================================================================
-   Flat, Precision Desktop Components (Tailwind @layer components)
+   Layered UI Components (Tailwind @layer components)
    ========================================================================== */
 
 @layer components {
   .tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .gb-view-enter {
+    animation: gbViewEnter 220ms var(--ease-out) both;
+  }
+
+  .gb-pop-enter {
+    animation: gbPopEnter 180ms var(--ease-out) both;
+  }
+
+  .gb-backdrop-enter {
+    animation: gbBackdropEnter 160ms ease-out both;
+  }
+
+  .gb-drawer-enter {
+    animation: gbSlideInRight 200ms var(--ease-out) both;
+  }
+
+  .gb-canvas-bg {
+    background-color: var(--bg-canvas);
+    background-image: var(--bg-canvas-glow);
+    background-repeat: no-repeat;
   }
 
   .gb-cmd-trigger {
@@ -230,17 +328,21 @@
     gap: 12px;
     height: 30px;
     padding: 0 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--bg-subtle);
+    border-radius: 7px;
+    border: 1px solid var(--btn-secondary-border);
+    background: var(--btn-secondary-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     color: var(--fg-muted);
     font-size: 12px;
     cursor: pointer;
-    transition: border-color 0.12s, color 0.12s;
+    box-shadow: var(--btn-secondary-shadow);
+    transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background 160ms var(--ease-out);
   }
 
   .gb-cmd-trigger:hover {
-    border-color: var(--border-strong);
+    border-color: var(--btn-secondary-hover-border);
+    background: var(--btn-secondary-hover);
     color: var(--fg-primary);
   }
 
@@ -266,19 +368,23 @@
     border: 1px solid transparent;
     background: transparent;
     color: var(--fg-secondary);
-    border-radius: 6px;
+    border-radius: 7px;
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
-    transition: background-color 0.14s, color 0.14s, border-color 0.14s, box-shadow 0.14s;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 110ms ease;
   }
 
   .gb-icon-btn:hover {
     background: var(--glass-ghost-hover);
-    border-color: var(--glass-secondary-border);
+    border-color: var(--btn-secondary-border);
     color: var(--fg-primary);
+  }
+
+  .gb-icon-btn:active {
+    transform: scale(0.95);
   }
 
   .gb-statusbar {
@@ -297,19 +403,20 @@
   .gb-card {
     background: var(--bg-surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-card), var(--card-top-sheen);
   }
 
   .gb-input {
     width: 100%;
-    height: 32px;
+    height: 33px;
     background: var(--bg-subtle);
     color: var(--fg-primary);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 7px;
     padding: 0 10px;
     font-size: 13px;
-    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms ease;
   }
 
   textarea.gb-input {
@@ -328,7 +435,7 @@
   .gb-input:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-ring);
+    box-shadow: 0 0 0 2.5px var(--accent-ring);
   }
 
   .gb-input:disabled {
@@ -342,13 +449,13 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: 32px;
+    height: 33px;
     padding: 0 9px;
     background: var(--bg-subtle);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 7px;
     color: var(--fg-primary);
-    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
   }
 
   .gb-field-box:hover {
@@ -357,7 +464,7 @@
 
   .gb-field-box:focus-within {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-ring);
+    box-shadow: 0 0 0 2.5px var(--accent-ring);
   }
 
   .gb-field-box input {
@@ -398,59 +505,68 @@
     color: var(--danger);
   }
 
+  /* ========================================================================
+     Luminous Gradient-Blur Buttons (Primary, Secondary, Ghost)
+     ======================================================================== */
   .gb-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 32px;
+    height: 33px;
     padding: 0 13px;
-    border-radius: 7px;
+    border-radius: 8px;
     font-size: 12.5px;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     border: 1px solid transparent;
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    transition:
+      background 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      box-shadow 180ms var(--ease-out),
+      color 160ms var(--ease-out),
+      opacity 150ms ease,
+      transform 110ms var(--ease-out);
     user-select: none;
   }
 
   .gb-btn:active:not(:disabled) {
-    transform: translateY(0.5px);
+    transform: scale(0.975);
   }
 
   .gb-btn:disabled {
-    opacity: 0.48;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
-  /* Frosted Emerald Glass Primary Button */
   .gb-btn-primary {
-    background: var(--glass-primary-bg);
+    background: var(--btn-primary-bg);
     color: #ffffff;
     font-weight: 600;
-    border-color: var(--glass-primary-border);
-    box-shadow: var(--glass-primary-shadow);
+    border-color: var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow);
   }
 
   .gb-btn-primary:hover:not(:disabled) {
-    background: var(--glass-primary-hover);
-    border-color: var(--glass-primary-highlight);
+    background: var(--btn-primary-hover);
+    box-shadow: var(--btn-primary-hover-shadow);
+    border-color: rgba(153, 246, 228, 0.55);
   }
 
-  /* Frosted Crystal / Obsidian Glass Secondary Button */
   .gb-btn-secondary {
-    background: var(--glass-secondary-bg);
+    background: var(--btn-secondary-bg);
     color: var(--fg-primary);
-    border-color: var(--glass-secondary-border);
-    box-shadow: var(--glass-secondary-shadow);
+    border-color: var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
   }
 
   .gb-btn-secondary:hover:not(:disabled) {
-    background: var(--glass-secondary-hover);
-    border-color: var(--glass-secondary-hover-border);
+    background: var(--btn-secondary-hover);
+    border-color: var(--btn-secondary-hover-border);
   }
 
   .gb-btn-ghost {
@@ -462,83 +578,255 @@
 
   .gb-btn-ghost:hover:not(:disabled) {
     background: var(--glass-ghost-hover);
-    border-color: var(--glass-secondary-border);
+    border-color: var(--btn-secondary-border);
     color: var(--fg-primary);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
 
-  /* Frosted Glass Floating Toolbar (Print Modal, etc.) */
-  .gb-glass-bar {
-    background: var(--glass-bar-bg);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    border-bottom: 1px solid var(--border);
+  .gb-btn-danger {
+    background: var(--btn-danger-bg);
+    color: #ffffff;
+    font-weight: 600;
+    border-color: var(--btn-danger-border);
+    box-shadow: var(--btn-danger-shadow);
   }
 
-  /* Clean Underline Filter Tabs (Desktop Ledger Standard) */
-  .gb-tab-bar {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    overflow-x: auto;
+  .gb-btn-danger:hover:not(:disabled) {
+    background: var(--btn-danger-hover);
+    border-color: rgba(252, 165, 165, 0.5);
   }
 
-  .gb-tab-btn {
-    position: relative;
+  .gb-btn-sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+
+  /* Tactile Glass Chip for catalog pickers, add-ons, and measurement tags */
+  .gb-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 38px;
-    padding: 0 12px;
-    font-size: 12.5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fg-secondary);
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition:
+      background 160ms var(--ease-out),
+      border-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      box-shadow 160ms var(--ease-out),
+      transform 110ms var(--ease-out);
+  }
+
+  .gb-chip:hover:not(:disabled):not(.active) {
+    background: var(--btn-secondary-hover);
+    border-color: var(--btn-secondary-hover-border);
+    color: var(--fg-primary);
+  }
+
+  .gb-chip:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .gb-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .gb-chip.active {
+    background: var(--tab-active-bg);
+    border-color: var(--tab-active-border);
+    color: var(--tab-active-fg);
+    font-weight: 600;
+    box-shadow: var(--tab-active-shadow);
+  }
+
+  /* Connected Workflow Stepper Track */
+  .gb-stepper {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  @media (min-width: 640px) {
+    .gb-stepper {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .gb-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 11.5px;
     font-weight: 500;
     color: var(--fg-muted);
     background: transparent;
-    border: 0;
+    border: 1px solid transparent;
     cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.12s;
+    transition:
+      background 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      color 160ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
   }
 
-  .gb-tab-btn:hover {
+  .gb-step-btn:hover:not(:disabled):not(.current) {
+    background: var(--bg-hover);
+    color: var(--fg-primary);
+  }
+
+  .gb-step-btn.passed {
+    color: var(--fg-secondary);
+  }
+
+  .gb-step-btn.current {
+    background: var(--tab-active-bg);
+    border-color: var(--tab-active-border);
+    color: var(--tab-active-fg);
+    font-weight: 600;
+    box-shadow: var(--tab-active-shadow);
+  }
+
+  /* Frosted Glass Sticky Bars */
+  .gb-glass-bar {
+    background: var(--glass-bar-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    backdrop-filter: blur(18px) saturate(165%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ========================================================================
+     Unmistakable Selected Sidebar Nav & Tab Controls
+     ======================================================================== */
+  .gb-nav-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition:
+      background 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      color 160ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
+  }
+
+  .gb-nav-item:hover:not(.active) {
+    background: var(--bg-hover);
+    color: var(--fg-primary);
+  }
+
+  .gb-nav-item.active {
+    background: var(--tab-active-bg);
+    border-color: var(--tab-active-border);
+    color: var(--tab-active-fg);
+    font-weight: 600;
+    box-shadow: var(--tab-active-shadow);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Ledger Filter Tabs (Clear Elevated Pill + Accent Counter) */
+  .gb-tab-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .gb-tab-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gb-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fg-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      color 160ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
+  }
+
+  .gb-tab-btn:hover:not(.active) {
+    background: var(--bg-hover);
     color: var(--fg-primary);
   }
 
   .gb-tab-btn.active {
-    color: var(--fg-primary);
+    background: var(--tab-active-bg);
+    border-color: var(--tab-active-border);
+    color: var(--tab-active-fg);
     font-weight: 600;
-  }
-
-  .gb-tab-btn.active::after {
-    content: '';
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 0;
-    height: 2px;
-    background: var(--accent);
-    border-radius: 2px 2px 0 0;
+    box-shadow: var(--tab-active-shadow);
   }
 
   .gb-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: var(--bg-subtle);
     color: var(--fg-muted);
+    transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
   }
 
   .gb-tab-btn.active .gb-tab-count {
-    color: var(--accent);
+    background: var(--accent-solid);
+    color: #ffffff;
   }
 
-  /* Segmented control pills */
+  /* Segmented Control Pills (High-Contrast Selected Pill) */
   .gb-segment-group {
     display: inline-flex;
     align-items: center;
-    padding: 2px;
+    padding: 3px;
     gap: 2px;
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--bg-subtle);
     border: 1px solid var(--border);
   }
@@ -548,28 +836,87 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    height: 25px;
+    height: 26px;
     padding: 0 10px;
-    border-radius: 4px;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    color: var(--fg-secondary);
+    color: var(--fg-muted);
     background: transparent;
-    border: 0;
+    border: 1px solid transparent;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 0.12s, color 0.12s;
+    transition:
+      background 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      color 160ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
   }
 
-  .gb-segment-btn:hover {
+  .gb-segment-btn:hover:not(.active) {
     color: var(--fg-primary);
   }
 
   .gb-segment-btn.active {
-    background: var(--bg-surface);
-    color: var(--fg-primary);
+    background: var(--tab-active-bg);
+    border-color: var(--tab-active-border);
+    color: var(--tab-active-fg);
     font-weight: 600;
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--tab-active-shadow);
+  }
+
+  /* Animated Native-Style Toggle Switch */
+  .gb-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    transition: background 200ms var(--ease-out), border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+
+  .gb-switch.checked {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-border);
+    box-shadow: 0 2px 8px rgba(13, 148, 136, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .gb-switch-thumb {
+    position: absolute;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transform: translateX(0);
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .gb-switch.checked .gb-switch-thumb {
+    transform: translateX(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-view-enter,
+  .gb-pop-enter,
+  .gb-backdrop-enter,
+  .gb-drawer-enter {
+    animation-duration: 0.01ms !important;
+  }
+  .gb-btn,
+  .gb-chip,
+  .gb-step-btn,
+  .gb-switch,
+  .gb-switch-thumb,
+  .gb-nav-item,
+  .gb-tab-btn,
+  .gb-segment-btn {
+    transition-duration: 0.01ms !important;
   }
 }
 

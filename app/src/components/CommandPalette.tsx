@@ -252,10 +252,11 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[11vh]"
+      className="gb-backdrop-enter fixed inset-0 z-50 flex items-start justify-center px-4 pt-[11vh]"
       style={{
         backgroundColor: 'rgba(8, 10, 16, 0.62)',
-        backdropFilter: 'blur(4px)',
+        backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
       }}
       onClick={() => setOpen(false)}
       role="dialog"
@@ -263,11 +264,11 @@ export function CommandPalette() {
       aria-label="Quick jump"
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border"
+        className="gb-pop-enter w-full max-w-lg overflow-hidden rounded-2xl border"
         style={{
           backgroundColor: 'var(--bg-elevated)',
           borderColor: 'var(--border-strong)',
-          boxShadow: 'var(--shadow-lg)',
+          boxShadow: 'var(--shadow-lg), var(--card-top-sheen)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -356,17 +357,19 @@ export function CommandPalette() {
                       type="button"
                       onClick={item.run}
                       onMouseEnter={() => setSelectedIndex(idx)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left border-0 cursor-pointer transition-colors"
+                      className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left border cursor-pointer transition-all duration-150"
                       style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                        background: active ? 'var(--tab-active-bg)' : 'transparent',
+                        borderColor: active ? 'var(--tab-active-border)' : 'transparent',
+                        boxShadow: active ? 'var(--tab-active-shadow)' : 'none',
                       }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all duration-150"
                           style={{
-                            backgroundColor: active ? 'var(--accent-solid)' : 'var(--bg-subtle)',
-                            borderColor: active ? 'var(--accent-solid)' : 'var(--border)',
+                            background: active ? 'var(--btn-primary-bg)' : 'var(--bg-subtle)',
+                            borderColor: active ? 'var(--btn-primary-border)' : 'var(--border)',
                             color: active ? '#ffffff' : 'var(--fg-secondary)',
                           }}
                         >
@@ -375,7 +378,7 @@ export function CommandPalette() {
                         <div className="min-w-0">
                           <div
                             className="truncate text-[13px] font-medium"
-                            style={{ color: active ? 'var(--fg-primary)' : 'var(--fg-primary)' }}
+                            style={{ color: active ? 'var(--tab-active-fg)' : 'var(--fg-primary)' }}
                           >
                             {item.label}
                           </div>

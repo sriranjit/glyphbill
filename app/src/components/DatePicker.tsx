@@ -187,13 +187,13 @@ export function DatePicker({
 
       {open && (
         <div
-          className={`absolute z-50 mt-1.5 w-[272px] rounded-xl border p-3 select-none ${
+          className={`gb-pop-enter absolute z-50 mt-1.5 w-[272px] rounded-xl border p-3 select-none ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
           style={{
             backgroundColor: 'var(--bg-elevated)',
             borderColor: 'var(--border-strong)',
-            boxShadow: 'var(--shadow-lg)',
+            boxShadow: 'var(--shadow-lg), var(--card-top-sheen)',
           }}
         >
           {/* Month / Year Navigation */}
@@ -246,17 +246,25 @@ export function DatePicker({
                     onChange(cell.iso);
                     setOpen(false);
                   }}
-                  className="flex h-8 w-full items-center justify-center rounded-lg text-xs tabular border-0 cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  className={`flex h-8 w-full items-center justify-center rounded-lg text-xs tabular border cursor-pointer transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
+                    !selected && !disabled ? 'hover:bg-[var(--bg-hover)]' : ''
+                  }`}
                   style={{
-                    backgroundColor: selected
-                      ? 'var(--accent-solid)'
+                    background: selected
+                      ? 'var(--btn-primary-bg)'
                       : isToday
-                        ? 'var(--accent-soft)'
+                        ? 'var(--tab-active-bg)'
                         : 'transparent',
+                    borderColor: selected
+                      ? 'var(--btn-primary-border)'
+                      : isToday
+                        ? 'var(--tab-active-border)'
+                        : 'transparent',
+                    boxShadow: selected ? 'var(--btn-primary-shadow)' : undefined,
                     color: selected
                       ? '#ffffff'
                       : isToday
-                        ? 'var(--accent)'
+                        ? 'var(--tab-active-fg)'
                         : 'var(--fg-primary)',
                     fontWeight: selected || isToday ? 600 : 400,
                   }}

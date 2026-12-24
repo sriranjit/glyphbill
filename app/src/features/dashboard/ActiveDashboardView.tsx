@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ChevronRight,
   Flame,
   Plus,
   QrCode,
@@ -257,18 +258,19 @@ export function ActiveDashboardView() {
                 <th className="px-4 py-2 font-medium">Due Date</th>
                 <th className="px-4 py-2 text-right font-medium">Total</th>
                 <th className="px-4 py-2 text-right font-medium">Payment</th>
+                <th className="w-7 pr-3" aria-hidden="true" />
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
+                  <td colSpan={7} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
                     Loading active orders…
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center space-y-2.5">
+                  <td colSpan={7} className="px-4 py-12 text-center space-y-2.5">
                     <div className="text-sm font-medium">
                       {invoices.length === 0 ? 'No active orders yet' : 'No matching orders'}
                     </div>
@@ -288,7 +290,7 @@ export function ActiveDashboardView() {
                     <tr
                       key={inv.id}
                       onClick={() => openInvoiceDetail(inv.id)}
-                      className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                      className="group cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                       style={{ borderBottom: '1px solid var(--border)' }}
                     >
                       <td className="px-4 py-3 align-top whitespace-nowrap">
@@ -386,6 +388,14 @@ export function ActiveDashboardView() {
                             Due {formatMoney(inv.balance_due, org.currency_symbol)}
                           </div>
                         )}
+                      </td>
+
+                      <td className="w-7 pr-3 pl-0 py-3 align-middle text-right">
+                        <ChevronRight
+                          size={14}
+                          className="inline-block opacity-0 -translate-x-0.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150"
+                          style={{ color: 'var(--fg-muted)' }}
+                        />
                       </td>
                     </tr>
                   );

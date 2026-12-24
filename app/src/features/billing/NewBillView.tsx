@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { DatePicker } from '../../components/DatePicker';
 import { NumericInput } from '../../components/NumericInput';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import {
   createBill,
   listCatalogItems,
@@ -423,11 +424,15 @@ export function NewBillView() {
               <div className="space-y-3">
                 {selectedCustomer ? (
                   <div
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5"
-                    style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--accent-soft)' }}
+                    className="gb-pop-enter flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5"
+                    style={{
+                      background: 'var(--tab-active-bg)',
+                      borderColor: 'var(--tab-active-border)',
+                      boxShadow: 'var(--tab-active-shadow)',
+                    }}
                   >
                     <div>
-                      <div className="text-sm font-semibold">{selectedCustomer.name}</div>
+                      <div className="text-sm font-semibold" style={{ color: 'var(--tab-active-fg)' }}>{selectedCustomer.name}</div>
                       <div className="text-xs tabular" style={{ color: 'var(--fg-secondary)' }}>
                         {selectedCustomer.customer_code} {selectedCustomer.mobile ? `· ${selectedCustomer.mobile}` : ''}
                       </div>
@@ -435,13 +440,13 @@ export function NewBillView() {
                     <button
                       type="button"
                       onClick={() => setSelectedCustomer(null)}
-                      className="gb-btn gb-btn-secondary py-1 px-2.5 text-xs"
+                      className="gb-btn gb-btn-secondary gb-btn-sm"
                     >
                       Change
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="gb-field-box">
                       <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
                       <input
@@ -460,11 +465,10 @@ export function NewBillView() {
                               setSelectedCustomer(c);
                               clearFieldErr('customer');
                             }}
-                            className="rounded-lg border px-3 py-1.5 text-xs text-left cursor-pointer transition-colors"
-                            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
+                            className="gb-chip text-left"
                           >
-                            <span className="font-medium">{c.name}</span>
-                            {c.mobile && <span className="ml-1.5 tabular" style={{ color: 'var(--fg-muted)' }}>{c.mobile}</span>}
+                            <span className="font-medium" style={{ color: 'var(--fg-primary)' }}>{c.name}</span>
+                            {c.mobile && <span className="tabular" style={{ color: 'var(--fg-muted)' }}>{c.mobile}</span>}
                           </button>
                         ))}
                       </div>
@@ -497,12 +501,7 @@ export function NewBillView() {
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProfileId(p.id)}
-                        className="rounded-full border px-2.5 py-1 cursor-pointer"
-                        style={{
-                          backgroundColor: selectedProfileId === p.id ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                          borderColor: selectedProfileId === p.id ? 'var(--accent)' : 'var(--border)',
-                          color: selectedProfileId === p.id ? 'var(--accent)' : 'var(--fg-secondary)',
-                        }}
+                        className={`gb-chip py-1 ${selectedProfileId === p.id ? 'active' : ''}`}
                       >
                         {p.profile_name}
                         {p.relation && p.relation.toLowerCase() !== p.profile_name.toLowerCase() ? ` · ${p.relation}` : ''}
@@ -561,15 +560,13 @@ export function NewBillView() {
                 </div>
 
                 {org.enabled_modules.tailoring && (
-                  <label className="flex items-center gap-2 text-xs sm:col-span-2 cursor-pointer">
-                    <input
-                      type="checkbox"
+                  <div className="sm:col-span-2 pt-1" style={{ borderTop: '1px solid var(--border)' }}>
+                    <ToggleSwitch
                       checked={saveAsDefaultProfile}
-                      onChange={(e) => setSaveAsDefaultProfile(e.target.checked)}
-                      className="h-4 w-4 accent-[var(--accent)]"
+                      onChange={setSaveAsDefaultProfile}
+                      label="Save entered measurements as this customer's default fit profile"
                     />
-                    Save entered measurements as this customer's default fit profile
-                  </label>
+                  </div>
                 )}
               </div>
             )}
@@ -588,9 +585,9 @@ export function NewBillView() {
               <button
                 type="button"
                 onClick={() => addLineFromCatalog(undefined)}
-                className="gb-btn gb-btn-secondary py-1.5 px-3 text-xs"
+                className="gb-btn gb-btn-secondary gb-btn-sm"
               >
-                <Plus size={14} />
+                <Plus size={13} />
                 Custom Item
               </button>
             </div>
@@ -604,11 +601,10 @@ export function NewBillView() {
                     type="button"
                     disabled={outOfStock}
                     onClick={() => addLineFromCatalog(cat)}
-                    className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium cursor-pointer transition-colors hover:border-[var(--accent)] disabled:opacity-45 disabled:cursor-not-allowed"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
+                    className="gb-chip"
                   >
-                    <Plus size={12} style={{ color: 'var(--fg-muted)' }} />
-                    <span>{cat.name}</span>
+                    <Plus size={12} style={{ color: 'var(--accent)' }} />
+                    <span style={{ color: 'var(--fg-primary)' }}>{cat.name}</span>
                     <span className="tabular" style={{ color: 'var(--fg-muted)' }}>
                       {formatMoney(cat.unit_price, org.currency_symbol)}
                     </span>
@@ -644,14 +640,14 @@ export function NewBillView() {
                     : measurementDefs.filter((m) => line.templateKeys.includes(m.key));
 
                 return (
-                  <div key={line.draftId} className="gb-card p-5 space-y-4">
+                  <div key={line.draftId} className="gb-card gb-pop-enter p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         <span
-                          className="flex h-6 w-6 items-center justify-center rounded text-xs font-semibold tabular"
-                          style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)', color: 'var(--fg-secondary)' }}
+                          className="text-xs font-semibold tabular"
+                          style={{ color: 'var(--fg-muted)' }}
                         >
-                          {idx + 1}
+                          #{idx + 1}
                         </span>
                         <div>
                           <input
@@ -670,7 +666,7 @@ export function NewBillView() {
                           <button
                             type="button"
                             onClick={() => updateLine(line.draftId, (l) => ({ ...l, is_urgent: !l.is_urgent }))}
-                            className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors"
                             style={{
                               backgroundColor: line.is_urgent ? 'var(--danger-soft)' : 'transparent',
                               borderColor: line.is_urgent ? 'var(--danger)' : 'var(--border)',
@@ -780,29 +776,39 @@ export function NewBillView() {
                             return (
                               <div
                                 key={a.key}
-                                className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+                                className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-all"
                                 style={{
-                                  backgroundColor: sel.needed ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                                  borderColor: sel.needed ? 'var(--accent)' : 'var(--border)',
+                                  background: sel.needed ? 'var(--tab-active-bg)' : 'var(--btn-secondary-bg)',
+                                  borderColor: sel.needed ? 'var(--tab-active-border)' : 'var(--btn-secondary-border)',
+                                  boxShadow: sel.needed ? 'var(--tab-active-shadow)' : 'var(--btn-secondary-shadow)',
                                 }}
                               >
-                                <label className="flex items-center gap-1.5 cursor-pointer font-medium">
-                                  <input
-                                    type="checkbox"
-                                    checked={sel.needed}
-                                    onChange={(e) =>
-                                      updateLine(line.draftId, (l) => ({
-                                        ...l,
-                                        addons: {
-                                          ...l.addons,
-                                          [a.key]: { ...sel, needed: e.target.checked, label: a.label },
-                                        },
-                                      }))
-                                    }
-                                    className="h-3.5 w-3.5 accent-[var(--accent)]"
-                                  />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateLine(line.draftId, (l) => ({
+                                      ...l,
+                                      addons: {
+                                        ...l.addons,
+                                        [a.key]: { ...sel, needed: !sel.needed, label: a.label },
+                                      },
+                                    }))
+                                  }
+                                  className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer font-medium"
+                                  style={{ color: sel.needed ? 'var(--tab-active-fg)' : 'var(--fg-secondary)' }}
+                                >
+                                  <span
+                                    className="flex h-3.5 w-3.5 items-center justify-center rounded border transition-colors"
+                                    style={{
+                                      background: sel.needed ? 'var(--accent-solid)' : 'transparent',
+                                      borderColor: sel.needed ? 'var(--accent-solid)' : 'var(--border-strong)',
+                                      color: '#ffffff',
+                                    }}
+                                  >
+                                    {sel.needed && <Check size={9} />}
+                                  </span>
                                   <span>{a.label}</span>
-                                </label>
+                                </button>
                                 {sel.needed && (
                                   <div className="w-20">
                                     <NumericInput
@@ -1017,18 +1023,13 @@ export function NewBillView() {
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="gb-segment-group grid grid-cols-4 w-full">
                 {(['cash', 'upi', 'card', 'bank'] as PaymentMode[]).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setPayMode(m)}
-                    className="rounded-lg border py-1.5 text-xs font-medium uppercase cursor-pointer"
-                    style={{
-                      backgroundColor: payMode === m ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                      borderColor: payMode === m ? 'var(--accent)' : 'var(--border)',
-                      color: payMode === m ? 'var(--accent)' : 'var(--fg-secondary)',
-                    }}
+                    className={`gb-segment-btn uppercase ${payMode === m ? 'active' : ''}`}
                   >
                     {m}
                   </button>

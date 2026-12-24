@@ -100,7 +100,7 @@ export function PrintModal({ org, invoice, kind, jobItem, onClose }: PrintModalP
   const modalContent = (
     <div
       data-print-portal="true"
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden print:static print:overflow-visible print:bg-white"
+      className="gb-backdrop-enter fixed inset-0 z-50 flex flex-col overflow-hidden print:static print:overflow-visible print:bg-white"
       style={{
         backgroundColor: 'rgba(8, 10, 16, 0.72)',
         backdropFilter: 'blur(8px)',
@@ -219,7 +219,8 @@ export function PrintModal({ org, invoice, kind, jobItem, onClose }: PrintModalP
         onClick={onClose}
       >
         <div
-          className="mx-auto w-fit max-w-full print:mx-0 print:w-full"
+          key={`${activeKind}-${selectedJobItem?.id ?? 'doc'}`}
+          className="gb-pop-enter mx-auto w-fit max-w-full print:mx-0 print:w-full print:animate-none"
           onClick={(e) => e.stopPropagation()}
         >
           {/* ================= A4 VECTOR INVOICE ================= */}

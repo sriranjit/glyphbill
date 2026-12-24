@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Desktop Collapsible Sidebar (224px Full <-> 56px Compact Icon Rail) */}
         <aside
-          className={`hidden md:flex shrink-0 flex-col overflow-hidden transition-[width] duration-150 ${
+          className={`hidden md:flex shrink-0 flex-col overflow-hidden transition-[width] duration-200 ease-out ${
             sidebarOpen ? 'w-[224px]' : 'w-[56px]'
           }`}
           style={{
@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Navigation Groups */}
           <nav className="flex-1 overflow-y-auto px-2 py-1.5 space-y-4" aria-label="Main navigation">
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {opsItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeNav === item.id && selectedInvoiceId === null;
@@ -176,21 +176,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={active ? 'page' : undefined}
                     title={!sidebarOpen ? item.label : undefined}
                     onClick={() => navigate(item.id)}
-                    className={`flex w-full items-center rounded-md text-[12.5px] cursor-pointer border-0 transition-colors ${
-                      sidebarOpen ? 'gap-2.5 px-2.5 h-[32px]' : 'justify-center h-9 p-0'
+                    className={`gb-nav-item ${active ? 'active' : ''} ${
+                      sidebarOpen ? 'gap-2.5 px-2.5 h-[34px]' : 'justify-center h-9 p-0'
                     }`}
-                    style={{
-                      backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
-                      color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
-                      fontWeight: active ? 600 : 500,
-                    }}
                   >
                     <Icon
                       size={15}
                       className="shrink-0"
-                      style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
+                      style={{ color: active ? 'var(--tab-active-fg)' : 'var(--fg-muted)' }}
                     />
                     {sidebarOpen && <span className="truncate">{item.label}</span>}
                   </button>
@@ -199,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             {adminItems.length > 0 && (
-              <div className="space-y-0.5 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+              <div className="space-y-1 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
                 {sidebarOpen && (
                   <div
                     className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-wider"
@@ -215,21 +211,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <button
                       key={item.id}
                       type="button"
+                      aria-current={active ? 'page' : undefined}
                       title={!sidebarOpen ? item.label : undefined}
                       onClick={() => navigate(item.id)}
-                      className={`flex w-full items-center rounded-md text-[12.5px] cursor-pointer border-0 transition-colors ${
-                        sidebarOpen ? 'gap-2.5 px-2.5 h-[32px]' : 'justify-center h-9 p-0'
+                      className={`gb-nav-item ${active ? 'active' : ''} ${
+                        sidebarOpen ? 'gap-2.5 px-2.5 h-[34px]' : 'justify-center h-9 p-0'
                       }`}
-                      style={{
-                        backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
-                        color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
-                        fontWeight: active ? 600 : 500,
-                      }}
                     >
                       <Icon
                         size={15}
                         className="shrink-0"
-                        style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
+                        style={{ color: active ? 'var(--tab-active-fg)' : 'var(--fg-muted)' }}
                       />
                       {sidebarOpen && <span className="truncate">{item.label}</span>}
                     </button>
@@ -266,15 +258,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {/* Right Main Column: Crisp 48px Top Bar + Scrollable Canvas */}
+        {/* Right Main Column: Frosted 48px Top Bar + Scrollable Canvas */}
         <div className="flex flex-1 flex-col min-w-0">
-          <header
-            className="flex h-[48px] shrink-0 items-center justify-between gap-3 px-4 md:px-5"
-            style={{
-              backgroundColor: 'var(--bg-toolbar)',
-              borderBottom: '1px solid var(--border)',
-            }}
-          >
+          <header className="gb-glass-bar flex h-[48px] shrink-0 items-center justify-between gap-3 px-4 md:px-5">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -347,7 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </header>
 
           {/* Main Workspace Canvas */}
-          <main className="flex-1 overflow-y-auto p-4 pb-20 md:p-5 md:pb-6">
+          <main className="gb-canvas-bg flex-1 overflow-y-auto p-4 pb-20 md:p-5 md:pb-6">
             <div className="mx-auto max-w-6xl">{children}</div>
           </main>
         </div>
@@ -386,9 +372,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Bottom 4-Tab Bar */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 px-1.5 py-1 md:hidden"
         style={{
-          backgroundColor: 'var(--bg-sidebar)',
+          background: 'var(--glass-bar-bg)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           borderTop: '1px solid var(--border)',
         }}
         aria-label="Mobile navigation"
@@ -406,8 +394,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={tab.id}
               type="button"
               onClick={() => navigate(tab.id)}
-              className="flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium bg-transparent border-0 cursor-pointer"
-              style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }}
+              className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-all"
+              style={{
+                background: active ? 'var(--tab-active-bg)' : 'transparent',
+                border: active ? '1px solid var(--tab-active-border)' : '1px solid transparent',
+                color: active ? 'var(--tab-active-fg)' : 'var(--fg-muted)',
+              }}
             >
               <Icon size={16} />
               <span>{tab.label}</span>
@@ -419,11 +411,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Full Menu Drawer */}
       {mobileDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/55 md:hidden"
+          className="gb-backdrop-enter fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs md:hidden"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <div
-            className="flex h-full w-68 flex-col p-4 space-y-3"
+            className="gb-drawer-enter flex h-full w-68 flex-col p-4 space-y-3"
             style={{ backgroundColor: 'var(--bg-sidebar)', borderLeft: '1px solid var(--border)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -448,22 +440,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {newLabel}
             </button>
 
-            <div className="flex-1 space-y-0.5 overflow-y-auto">
+            <div className="flex-1 space-y-1 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = activeNav === item.id;
+                const active = activeNav === item.id && selectedInvoiceId === null;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => navigate(item.id)}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium border-0 cursor-pointer"
-                    style={{
-                      backgroundColor: active ? 'var(--bg-subtle)' : 'transparent',
-                      color: active ? 'var(--fg-primary)' : 'var(--fg-secondary)',
-                    }}
+                    className={`gb-nav-item ${active ? 'active' : ''} gap-2.5 px-2.5 h-[36px] text-sm`}
                   >
-                    <Icon size={15} style={{ color: active ? 'var(--accent)' : 'var(--fg-muted)' }} />
+                    <Icon size={15} style={{ color: active ? 'var(--tab-active-fg)' : 'var(--fg-muted)' }} />
                     <span>{item.label}</span>
                   </button>
                 );

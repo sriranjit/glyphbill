@@ -298,8 +298,11 @@ export function AnalyticsView() {
                         <span className="ml-1.5" style={{ color: 'var(--fg-muted)' }}>{pct}%</span>
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: 'var(--accent-solid)' }} />
+                    <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                      <div
+                        className="h-full rounded-full transition-[width] duration-500 ease-out"
+                        style={{ width: `${pct}%`, background: 'var(--btn-primary-bg)' }}
+                      />
                     </div>
                   </div>
                 );
@@ -325,7 +328,11 @@ export function AnalyticsView() {
               </thead>
               <tbody>
                 {(analytics?.top_items || []).map((t) => (
-                  <tr key={t.item_name} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <tr
+                    key={t.item_name}
+                    className="transition-colors hover:bg-[var(--bg-hover)]"
+                    style={{ borderBottom: '1px solid var(--border)' }}
+                  >
                     <td className="px-4 py-2.5 font-medium">{t.item_name}</td>
                     <td className="px-4 py-2.5 text-right tabular" style={{ color: 'var(--fg-secondary)' }}>{t.total_qty}</td>
                     <td className="px-4 py-2.5 text-right tabular font-medium">
@@ -410,7 +417,11 @@ export function AnalyticsView() {
                 </tr>
               ) : (
                 cashbook.entries.map((e) => (
-                  <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <tr
+                    key={e.id}
+                    className="transition-colors hover:bg-[var(--bg-hover)]"
+                    style={{ borderBottom: '1px solid var(--border)' }}
+                  >
                     <td className="px-4 py-2.5 tabular font-semibold">{e.invoice_no}</td>
                     <td className="px-4 py-2.5">{e.customer_name}</td>
                     <td className="px-4 py-2.5 text-xs uppercase" style={{ color: 'var(--fg-secondary)' }}>

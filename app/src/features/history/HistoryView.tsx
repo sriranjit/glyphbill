@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { ChevronRight, Search, X } from 'lucide-react';
 import { DatePicker } from '../../components/DatePicker';
 import { listInvoices } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
@@ -45,83 +45,92 @@ export function HistoryView() {
 
   return (
     <div className="space-y-4">
-      <div className="gb-card p-3 space-y-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="gb-field-box flex-1 min-w-[220px]">
-            <Search size={15} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, mobile, invoice, or order number…"
-            />
-          </div>
+      <section className="gb-card overflow-hidden">
+        <div
+          className="p-3 space-y-2"
+          style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-toolbar)' }}
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="gb-field-box flex-1 min-w-[220px]">
+              <Search size={14} className="shrink-0" style={{ color: 'var(--fg-muted)' }} />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, mobile, invoice, or order number…"
+              />
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <DatePicker
-              clearable
-              value={fromDate}
-              maxDate={toDate || undefined}
-              onChange={setFromDate}
-              placeholder="From date"
-              hasError={Boolean(rangeError)}
-              className="w-[155px]"
-              ariaLabel="From date"
-            />
-            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>to</span>
-            <DatePicker
-              clearable
-              align="right"
-              value={toDate}
-              minDate={fromDate || undefined}
-              onChange={setToDate}
-              placeholder="To date"
-              hasError={Boolean(rangeError)}
-              className="w-[155px]"
-              ariaLabel="To date"
-            />
-            {(search || fromDate || toDate) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('');
-                  setFromDate('');
-                  setToDate('');
-                }}
-                className="gb-btn gb-btn-secondary px-2.5 text-xs"
-                title="Clear filters"
-              >
-                <X size={14} />
-                Clear
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <DatePicker
+                clearable
+                size="sm"
+                value={fromDate}
+                maxDate={toDate || undefined}
+                onChange={setFromDate}
+                placeholder="From date"
+                hasError={Boolean(rangeError)}
+                className="w-[145px]"
+                ariaLabel="From date"
+              />
+              <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>–</span>
+              <DatePicker
+                clearable
+                size="sm"
+                align="right"
+                value={toDate}
+                minDate={fromDate || undefined}
+                onChange={setToDate}
+                placeholder="To date"
+                hasError={Boolean(rangeError)}
+                className="w-[145px]"
+                ariaLabel="To date"
+              />
+              {(search || fromDate || toDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setFromDate('');
+                    setToDate('');
+                  }}
+                  className="gb-btn gb-btn-secondary gb-btn-sm"
+                  title="Clear filters"
+                >
+                  <X size={13} />
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
+          {rangeError && <p className="gb-field-error">{rangeError}</p>}
         </div>
-        {rangeError && <p className="gb-field-error">{rangeError}</p>}
-      </div>
 
-      <div className="gb-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+          <table className="w-full text-left text-[13px] border-collapse">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}>
-                <th className="px-4 py-2.5 font-medium">Invoice #</th>
-                <th className="px-4 py-2.5 font-medium">Date</th>
-                <th className="px-4 py-2.5 font-medium">Customer</th>
-                <th className="px-4 py-2.5 font-medium">Items</th>
-                <th className="px-4 py-2.5 text-right font-medium">Total</th>
-                <th className="px-4 py-2.5 text-right font-medium">Status</th>
+              <tr
+                className="text-[11px] uppercase tracking-wider"
+                style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}
+              >
+                <th className="px-4 py-2 font-medium">Invoice #</th>
+                <th className="px-4 py-2 font-medium">Date</th>
+                <th className="px-4 py-2 font-medium">Customer</th>
+                <th className="px-4 py-2 font-medium">Items</th>
+                <th className="px-4 py-2 text-right font-medium">Total</th>
+                <th className="px-4 py-2 text-right font-medium">Status</th>
+                <th className="w-7 pr-3" aria-hidden="true" />
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
+                  <td colSpan={7} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
                     Loading history…
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
+                  <td colSpan={7} className="px-4 py-10 text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
                     No completed bills found for the selected filters.
                   </td>
                 </tr>
@@ -130,7 +139,7 @@ export function HistoryView() {
                   <tr
                     key={inv.id}
                     onClick={() => openInvoiceDetail(inv.id)}
-                    className="cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
+                    className="group cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
                     style={{ borderBottom: '1px solid var(--border)' }}
                   >
                     <td className="px-4 py-3 tabular font-semibold">
@@ -142,7 +151,7 @@ export function HistoryView() {
                     <td className="px-4 py-3">
                       <div className="font-medium">{inv.customer_name_snapshot}</div>
                       {inv.customer_mobile_snapshot && (
-                        <div className="tabular text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="tabular text-[11.5px]" style={{ color: 'var(--fg-muted)' }}>
                           {inv.customer_mobile_snapshot}
                         </div>
                       )}
@@ -150,12 +159,12 @@ export function HistoryView() {
                     <td className="px-4 py-3 text-xs" style={{ color: 'var(--fg-secondary)' }}>
                       {(inv.items || []).map((i) => `${i.item_name} × ${i.quantity}`).join(', ')}
                     </td>
-                    <td className="px-4 py-3 text-right tabular font-semibold">
+                    <td className="px-4 py-3 text-right tabular font-medium">
                       {formatMoney(inv.total_amount, org.currency_symbol)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <span
-                        className="rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize"
+                        className="rounded px-2 py-0.5 text-[11px] font-medium capitalize"
                         style={{
                           backgroundColor: inv.status === 'cancelled' ? 'var(--danger-soft)' : 'var(--success-soft)',
                           color: inv.status === 'cancelled' ? 'var(--danger)' : 'var(--success)',
@@ -164,13 +173,20 @@ export function HistoryView() {
                         {inv.status}
                       </span>
                     </td>
+                    <td className="w-7 pr-3 pl-0 py-3 align-middle text-right">
+                      <ChevronRight
+                        size={14}
+                        className="inline-block opacity-0 -translate-x-0.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150"
+                        style={{ color: 'var(--fg-muted)' }}
+                      />
+                    </td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

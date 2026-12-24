@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Edit3, Plus, Save, Search, X } from 'lucide-react';
 import { NumericInput } from '../../components/NumericInput';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { listCatalogItems, saveCatalogItem } from '../../core/dataService';
 import { formatMoney } from '../../core/numberToWords';
 import { DEFAULT_TAILORING_MEASUREMENTS } from '../../core/presets';
@@ -211,7 +212,7 @@ export function CatalogView() {
       )}
 
       {editing && isAdmin && (
-        <form onSubmit={handleSubmit} noValidate className="gb-card p-5 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="gb-card gb-pop-enter p-5 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">{editing.id ? 'Edit Catalog Item' : 'New Catalog Item'}</h2>
             <button
@@ -412,15 +413,14 @@ export function CatalogView() {
               </div>
             )}
 
-            <label className="flex items-center gap-2 pt-5 text-xs font-medium cursor-pointer">
-              <input
-                type="checkbox"
+            <div className="sm:col-span-2 lg:col-span-4 pt-1" style={{ borderTop: '1px solid var(--border)' }}>
+              <ToggleSwitch
                 checked={editing.is_active}
-                onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })}
-                className="h-4 w-4 accent-[var(--accent)]"
+                onChange={(checked) => setEditing({ ...editing, is_active: checked })}
+                label="Active in billing form"
+                description="Show this item in the quick picker when creating a new bill."
               />
-              Active in billing form
-            </label>
+            </div>
           </div>
 
           {org.enabled_modules.tailoring && editing.item_type === 'tailoring_garment' && (
@@ -436,12 +436,7 @@ export function CatalogView() {
                       key={m.key}
                       type="button"
                       onClick={() => toggleMeasKey(m.key)}
-                      className="rounded-lg border px-2.5 py-1 text-xs cursor-pointer transition-colors"
-                      style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        color: active ? 'var(--accent)' : 'var(--fg-secondary)',
-                      }}
+                      className={`gb-chip py-1 ${active ? 'active' : ''}`}
                     >
                       <span className="tabular font-semibold">{m.code}</span> · {m.label}
                     </button>
@@ -515,6 +510,7 @@ export function CatalogView() {
                   return (
                     <tr
                       key={item.id}
+                      className="transition-colors hover:bg-[var(--bg-hover)]"
                       style={{
                         borderBottom: '1px solid var(--border)',
                         opacity: item.is_active ? 1 : 0.55,
@@ -580,9 +576,9 @@ export function CatalogView() {
                                 is_active: item.is_active,
                               });
                             }}
-                            className="gb-btn gb-btn-ghost py-1 px-2 text-xs"
+                            className="gb-btn gb-btn-ghost gb-btn-sm"
                           >
-                            <Edit3 size={13} />
+                            <Edit3 size={12} />
                             Edit
                           </button>
                         </td>

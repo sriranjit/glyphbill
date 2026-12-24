@@ -153,7 +153,7 @@ export function StaffManagementPanel() {
         </div>
       )}
 
-      <div className="divide-y rounded-lg border" style={{ borderColor: 'var(--border)' }}>
+      <div className="divide-y" style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', borderColor: 'var(--border)' }}>
         {staff.map((u) => {
           const isCurrent = u.id === activeProfile?.id;
           const isUserAdmin = u.role === 'admin' || u.role === 'super_admin';
@@ -161,7 +161,7 @@ export function StaffManagementPanel() {
           const disableToggle = busy || isCurrent || isLastActiveAdmin;
 
           return (
-            <div key={u.id} className="p-3 space-y-2">
+            <div key={u.id} className="py-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>
                   <div className="font-semibold text-[13px] flex items-center gap-1.5">
@@ -188,7 +188,7 @@ export function StaffManagementPanel() {
                     <button
                       type="button"
                       onClick={() => enterLocalWorkspace({ orgId: u.org_id, userId: u.id })}
-                      className="gb-btn gb-btn-secondary py-1 px-2 text-[11px]"
+                      className="gb-btn gb-btn-secondary gb-btn-sm text-[11px]"
                       title="Switch session to test this user"
                     >
                       <ArrowRightLeft size={12} />
@@ -202,8 +202,9 @@ export function StaffManagementPanel() {
                       setResetPass('');
                       setResetErr(null);
                     }}
-                    className="gb-btn gb-btn-ghost py-1 px-2 text-[11px]"
+                    className="gb-icon-btn h-7 min-w-7 p-0"
                     title="Reset password"
+                    aria-label="Reset password"
                   >
                     <KeyRound size={12} />
                   </button>
@@ -220,7 +221,7 @@ export function StaffManagementPanel() {
                             ? 'Disable user login'
                             : 'Re-enable user login'
                     }
-                    className="gb-btn gb-btn-secondary py-1 px-2 text-[11px]"
+                    className="gb-btn gb-btn-secondary gb-btn-sm text-[11px]"
                   >
                     {u.is_active ? 'Active' : 'Disabled'}
                   </button>
@@ -228,7 +229,7 @@ export function StaffManagementPanel() {
               </div>
 
               {resetTargetId === u.id && (
-                <div className="space-y-1 pt-1">
+                <div className="gb-pop-enter space-y-1 pt-1">
                   <div className="flex gap-2">
                     <input
                       type="password"
@@ -238,13 +239,13 @@ export function StaffManagementPanel() {
                         setResetErr(null);
                       }}
                       placeholder="New password, min 6 chars"
-                      className={`gb-input py-1 text-xs ${resetErr ? 'gb-input-error' : ''}`}
+                      className={`gb-input h-[29px] text-xs ${resetErr ? 'gb-input-error' : ''}`}
                     />
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleResetPass(u.id)}
-                      className="gb-btn gb-btn-primary py-1 px-3 text-xs"
+                      className="gb-btn gb-btn-primary gb-btn-sm"
                     >
                       Update
                     </button>

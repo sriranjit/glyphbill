@@ -67,19 +67,24 @@ export default function App() {
 
   return (
     <AppShell>
-      {selectedInvoiceId !== null ? (
-        <InvoiceDetailView invoiceId={selectedInvoiceId} />
-      ) : (
-        <>
-          {activeNav === 'dashboard' && <ActiveDashboardView />}
-          {activeNav === 'new_bill' && <NewBillView />}
-          {activeNav === 'customers' && <CustomersView />}
-          {activeNav === 'catalog' && <CatalogView />}
-          {activeNav === 'history' && canViewHistory && <HistoryView />}
-          {activeNav === 'analytics' && isAdmin && <AnalyticsView />}
-          {activeNav === 'settings' && isAdmin && <BrandingSettings />}
-        </>
-      )}
+      <div
+        key={selectedInvoiceId !== null ? `inv-${selectedInvoiceId}` : activeNav}
+        className="gb-view-enter"
+      >
+        {selectedInvoiceId !== null ? (
+          <InvoiceDetailView invoiceId={selectedInvoiceId} />
+        ) : (
+          <>
+            {activeNav === 'dashboard' && <ActiveDashboardView />}
+            {activeNav === 'new_bill' && <NewBillView />}
+            {activeNav === 'customers' && <CustomersView />}
+            {activeNav === 'catalog' && <CatalogView />}
+            {activeNav === 'history' && canViewHistory && <HistoryView />}
+            {activeNav === 'analytics' && isAdmin && <AnalyticsView />}
+            {activeNav === 'settings' && isAdmin && <BrandingSettings />}
+          </>
+        )}
+      </div>
     </AppShell>
   );
 }

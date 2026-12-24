@@ -332,36 +332,36 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
           <button
             type="button"
             onClick={() => setPrintRequest({ kind: 'a4' })}
-            className="gb-btn gb-btn-primary text-xs"
+            className="gb-btn gb-btn-primary gb-btn-sm"
           >
-            <Printer size={14} />
+            <Printer size={13} />
             A4 Invoice + UPI QR
           </button>
           {org.enabled_modules.thermal_print && (
             <button
               type="button"
               onClick={() => setPrintRequest({ kind: 'thermal' })}
-              className="gb-btn gb-btn-secondary text-xs"
+              className="gb-btn gb-btn-secondary gb-btn-sm"
             >
-              <Printer size={14} />
+              <Printer size={13} />
               80mm Thermal
             </button>
           )}
           <button
             type="button"
             onClick={() => openWhatsApp('bill')}
-            className="gb-btn gb-btn-secondary text-xs"
+            className="gb-btn gb-btn-secondary gb-btn-sm"
           >
-            <MessageCircle size={14} />
+            <MessageCircle size={13} />
             WhatsApp Bill
           </button>
           {org.enabled_modules.tailoring && !isCancelled && (
             <button
               type="button"
               onClick={() => openWhatsApp('ready')}
-              className="gb-btn gb-btn-secondary text-xs"
+              className="gb-btn gb-btn-secondary gb-btn-sm"
             >
-              <MessageCircle size={14} />
+              <MessageCircle size={13} />
               Ready Alert
             </button>
           )}
@@ -369,10 +369,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
             <button
               type="button"
               onClick={() => setConfirmCancel((v) => !v)}
-              className="gb-btn gb-btn-secondary text-xs"
+              className="gb-btn gb-btn-secondary gb-btn-sm"
               style={{ color: 'var(--danger)' }}
             >
-              <Ban size={14} />
+              <Ban size={13} />
               Cancel Bill
             </button>
           )}
@@ -382,22 +382,21 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
       {/* Inline Admin Cancellation Confirmation */}
       {confirmCancel && isAdmin && !isCancelled && (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs"
+          className="gb-pop-enter flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs"
           style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--danger)', color: 'var(--danger)' }}
         >
           <div>
             <strong>Cancel {invoice.invoice_no}?</strong> All open items will be marked cancelled and tracked stock will be restored.
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setConfirmCancel(false)} className="gb-btn gb-btn-secondary py-1 text-xs">
+            <button type="button" onClick={() => setConfirmCancel(false)} className="gb-btn gb-btn-secondary gb-btn-sm">
               Keep Active
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => void handleCancelInvoice()}
-              className="gb-btn py-1 text-xs"
-              style={{ backgroundColor: 'var(--danger)', color: '#fff' }}
+              className="gb-btn gb-btn-danger gb-btn-sm"
             >
               Confirm Cancel
             </button>
@@ -465,9 +464,9 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                       <button
                         type="button"
                         onClick={() => setPrintRequest({ kind: 'job_slip', item })}
-                        className="gb-btn gb-btn-secondary py-1 px-2.5 text-xs"
+                        className="gb-btn gb-btn-secondary gb-btn-sm"
                       >
-                        <Scissors size={13} />
+                        <Scissors size={12} />
                         Job Slip
                       </button>
                     )}
@@ -477,7 +476,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                         onClick={() =>
                           editingItemId === item.id ? setEditingItemId(null) : openEditCharges(item)
                         }
-                        className="gb-btn gb-btn-ghost py-1 px-2 text-xs"
+                        className="gb-btn gb-btn-ghost gb-btn-sm"
                       >
                         {editingItemId === item.id ? 'Close' : 'Edit Charges'}
                       </button>
@@ -485,9 +484,9 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                   </div>
                 </div>
 
-                {/* One-Click Tailoring / Workshop Status Stepper */}
+                {/* Connected Tailoring / Workshop Status Stepper */}
                 {isCustomJob && !isCancelled && (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <div className="gb-stepper" role="group" aria-label="Order stage">
                     {WORK_STEPS.map((st, idx) => {
                       const currentIdx = WORK_STEPS.findIndex((w) => w.id === item.work_status);
                       const isCurrent = item.work_status === st.id;
@@ -497,27 +496,11 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                           key={st.id}
                           type="button"
                           disabled={busy}
+                          aria-pressed={isCurrent}
                           onClick={() => void handleStatusStep(item, st.id)}
-                          className="flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium cursor-pointer transition-colors"
-                          style={{
-                            backgroundColor: isCurrent
-                              ? 'var(--accent-solid)'
-                              : isPassed
-                                ? 'var(--success-soft)'
-                                : 'var(--bg-subtle)',
-                            borderColor: isCurrent
-                              ? 'var(--accent-solid)'
-                              : isPassed
-                                ? 'var(--success)'
-                                : 'var(--border)',
-                            color: isCurrent
-                              ? '#ffffff'
-                              : isPassed
-                                ? 'var(--success)'
-                                : 'var(--fg-secondary)',
-                          }}
+                          className={`gb-step-btn ${isCurrent ? 'current' : isPassed ? 'passed' : ''}`}
                         >
-                          {isPassed && <Check size={12} />}
+                          {isPassed && <Check size={12} className="shrink-0" style={{ color: 'var(--accent)' }} />}
                           <span className="truncate">{st.label}</span>
                         </button>
                       );
@@ -531,10 +514,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                     {activeAddons.map(([k, a]) => (
                       <span
                         key={k}
-                        className="rounded-md px-2 py-1"
-                        style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)' }}
+                        className="rounded-md px-2 py-0.5"
+                        style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}
                       >
-                        {a.label || k}: <strong className="tabular">{formatMoney(a.charge, org.currency_symbol)}</strong>
+                        {a.label || k} · <strong className="tabular" style={{ color: 'var(--fg-primary)' }}>{formatMoney(a.charge, org.currency_symbol)}</strong>
                       </span>
                     ))}
                   </div>
@@ -543,7 +526,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                 {/* Inline Add-on & Charge Editor */}
                 {editingItemId === item.id && !isCancelled && (
                   <div
-                    className="rounded-xl border p-4 space-y-3"
+                    className="gb-pop-enter rounded-xl border p-4 space-y-3"
                     style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-subtle)' }}
                   >
                     {chargeErr && <p className="gb-field-error">{chargeErr}</p>}
@@ -568,23 +551,35 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                       {Object.entries(editAddons).map(([key, val]) => (
                         <div
                           key={key}
-                          className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
-                          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border)' }}
+                          className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors"
+                          style={{
+                            background: val.needed ? 'var(--tab-active-bg)' : 'var(--bg-surface)',
+                            borderColor: val.needed ? 'var(--tab-active-border)' : 'var(--border)',
+                          }}
                         >
-                          <label className="flex items-center gap-2 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={val.needed}
-                              onChange={(e) =>
-                                setEditAddons((prev) => ({
-                                  ...prev,
-                                  [key]: { ...val, needed: e.target.checked },
-                                }))
-                              }
-                              className="h-3.5 w-3.5 accent-[var(--accent)]"
-                            />
-                            <span>{val.label || key}</span>
-                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditAddons((prev) => ({
+                                ...prev,
+                                [key]: { ...val, needed: !val.needed },
+                              }))
+                            }
+                            className="flex items-center gap-2 bg-transparent border-0 p-0 text-left cursor-pointer"
+                            style={{ color: val.needed ? 'var(--tab-active-fg)' : 'var(--fg-secondary)' }}
+                          >
+                            <span
+                              className="flex h-4 w-4 items-center justify-center rounded border transition-colors"
+                              style={{
+                                background: val.needed ? 'var(--accent-solid)' : 'transparent',
+                                borderColor: val.needed ? 'var(--accent-solid)' : 'var(--border-strong)',
+                                color: '#ffffff',
+                              }}
+                            >
+                              {val.needed && <Check size={10} />}
+                            </span>
+                            <span className="font-medium">{val.label || key}</span>
+                          </button>
                           <div className="w-24">
                             <NumericInput
                               size="sm"
@@ -607,14 +602,14 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                       ))}
                     </div>
                     <div className="flex justify-end gap-2">
-                      <button type="button" onClick={() => setEditingItemId(null)} className="gb-btn gb-btn-secondary py-1.5 text-xs">
+                      <button type="button" onClick={() => setEditingItemId(null)} className="gb-btn gb-btn-secondary gb-btn-sm">
                         Cancel
                       </button>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveCharges(item)}
-                        className="gb-btn gb-btn-primary py-1.5 text-xs"
+                        className="gb-btn gb-btn-primary gb-btn-sm"
                       >
                         <Save size={13} />
                         Update Charges
@@ -625,8 +620,8 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
 
                 {/* Measurements Chips */}
                 {filledMeas.length > 0 && (
-                  <div className="space-y-1.5 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--fg-muted)' }}>
+                  <div className="space-y-1.5 pt-2.5" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-muted)' }}>
                       <Ruler size={12} /> Measurements
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -635,10 +630,10 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                         return (
                           <span
                             key={k}
-                            className="rounded-md px-2 py-1 text-xs tabular"
-                            style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)' }}
+                            className="rounded-md px-2 py-0.5 text-xs tabular"
+                            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-primary)' }}
                           >
-                            <strong style={{ color: 'var(--accent)' }}>{def?.code || k}:</strong> {v}
+                            <strong style={{ color: 'var(--accent)' }}>{def?.code || k}</strong> {v}
                           </span>
                         );
                       })}
@@ -784,18 +779,13 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                     {payErr && <p className="gb-field-error">{payErr}</p>}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="gb-segment-group grid grid-cols-4 w-full">
                     {(['cash', 'upi', 'card', 'bank'] as PaymentMode[]).map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => setPayMode(m)}
-                        className="rounded-lg border py-1.5 text-xs font-medium uppercase cursor-pointer"
-                        style={{
-                          backgroundColor: payMode === m ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                          borderColor: payMode === m ? 'var(--accent)' : 'var(--border)',
-                          color: payMode === m ? 'var(--accent)' : 'var(--fg-secondary)',
-                        }}
+                        className={`gb-segment-btn uppercase ${payMode === m ? 'active' : ''}`}
                       >
                         {m}
                       </button>
@@ -815,16 +805,7 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                   <button
                     type="submit"
                     disabled={busy}
-                    className={`gb-btn w-full ${paymentAction === 'refund' ? '' : 'gb-btn-primary'}`}
-                    style={
-                      paymentAction === 'refund'
-                        ? {
-                            backgroundColor: 'rgba(185, 28, 28, 0.78)',
-                            borderColor: 'rgba(248, 113, 113, 0.35)',
-                            color: '#ffffff',
-                          }
-                        : undefined
-                    }
+                    className={`gb-btn w-full ${paymentAction === 'refund' ? 'gb-btn-danger' : 'gb-btn-primary'}`}
                   >
                     {paymentAction === 'refund' ? <RotateCcw size={14} /> : <CheckCircle2 size={15} />}
                     {busy ? 'Saving…' : paymentAction === 'refund' ? 'Record Refund' : 'Record Payment'}
@@ -835,21 +816,22 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
           )}
 
           {/* Payment Ledger */}
-          <div className="gb-card p-5 space-y-2.5">
-            <h3 className="text-sm font-semibold">Payment History</h3>
+          <div className="gb-card overflow-hidden">
+            <div className="px-5 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
+              <h3 className="text-sm font-semibold">Payment History</h3>
+            </div>
             {(invoice.payments || []).length === 0 ? (
-              <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>No payments recorded yet.</p>
+              <p className="px-5 py-4 text-xs" style={{ color: 'var(--fg-muted)' }}>No payments recorded yet.</p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
                 {(invoice.payments || []).map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-xs"
-                    style={{ backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border)' }}
+                    className="flex items-center justify-between px-5 py-2.5 text-xs"
                   >
                     <div>
                       <div className="font-semibold uppercase">{p.payment_mode} · {p.payment_type}</div>
-                      <div className="tabular text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                      <div className="tabular text-[11px] mt-0.5" style={{ color: 'var(--fg-muted)' }}>
                         {p.received_at.slice(0, 10)} {p.reference_no ? `· ${p.reference_no}` : ''}
                       </div>
                     </div>
