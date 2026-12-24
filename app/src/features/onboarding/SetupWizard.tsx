@@ -12,6 +12,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { GlyphBillLogo } from '../../components/GlyphBillLogo';
+import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { applyBrandBranding } from '../../core/branding';
 import { BRAND_SWATCHES, BUSINESS_PRESETS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
@@ -223,18 +224,15 @@ export function SetupWizard() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--bg-canvas)' }}>
-      {/* Top Bar */}
-      <header
-        className="flex items-center justify-between px-6 py-4"
-        style={{ backgroundColor: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}
-      >
+    <div className="min-h-screen flex flex-col gb-canvas-bg">
+      {/* Frosted Top Bar */}
+      <header className="gb-glass-bar flex items-center justify-between px-6 py-3">
         <div className="flex items-center gap-3">
-          <GlyphBillLogo size={34} />
+          <GlyphBillLogo size={30} />
           <div>
-            <div className="text-sm font-semibold">GlyphBill Workspace Setup</div>
-            <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-              {isPreviewMode ? 'Local Preview Mode — changes stay in this browser' : 'First-run organization setup'}
+            <div className="text-[13.5px] font-semibold">GlyphBill Workspace Setup</div>
+            <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+              {isPreviewMode ? 'Local Preview Mode — changes stay in this browser' : 'First-run business setup'}
             </div>
           </div>
         </div>
@@ -243,12 +241,12 @@ export function SetupWizard() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="gb-btn gb-btn-ghost p-2"
+            className="gb-icon-btn"
             aria-label="Toggle color theme"
           >
-            {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
           </button>
-          <button type="button" onClick={() => void signOut()} className="gb-btn gb-btn-ghost text-xs">
+          <button type="button" onClick={() => void signOut()} className="gb-btn gb-btn-ghost gb-btn-sm">
             Back to Sign In
           </button>
         </div>
@@ -258,8 +256,8 @@ export function SetupWizard() {
       <main className="mx-auto grid w-full max-w-6xl flex-1 gap-8 p-6 lg:grid-cols-12 lg:p-10">
         {/* Left Wizard Column */}
         <section className="space-y-6 lg:col-span-7">
-          {/* Stepper */}
-          <div className="flex items-center gap-2 text-xs font-medium">
+          {/* Connected Stepper */}
+          <div className="gb-segment-group grid grid-cols-3 w-full">
             {[
               { id: 1 as const, label: 'Identity & Logo' },
               { id: 2 as const, label: 'Business Modules' },
@@ -272,23 +270,18 @@ export function SetupWizard() {
                   key={s.id}
                   type="button"
                   onClick={() => setStep(s.id)}
-                  className="flex items-center gap-2 rounded-full px-3 py-1.5 border cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    color: active ? 'var(--accent)' : 'var(--fg-secondary)',
-                  }}
+                  className={`gb-segment-btn h-8 ${active ? 'active' : ''}`}
                 >
                   <span
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold tabular"
+                    className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold tabular"
                     style={{
-                      backgroundColor: done || active ? 'var(--accent)' : 'var(--bg-subtle)',
-                      color: done || active ? 'var(--accent-fg)' : 'var(--fg-muted)',
+                      background: done || active ? 'var(--accent-solid)' : 'var(--bg-surface)',
+                      color: done || active ? '#ffffff' : 'var(--fg-muted)',
                     }}
                   >
-                    {done ? <Check size={12} /> : idx + 1}
+                    {done ? <Check size={10} /> : idx + 1}
                   </span>
-                  <span>{s.label}</span>
+                  <span className="truncate">{s.label}</span>
                 </button>
               );
             })}
@@ -447,34 +440,28 @@ export function SetupWizard() {
                 })}
               </div>
 
-              <div className="space-y-2.5 pt-2">
-                <div className="text-sm font-medium">Fine-tune active modules</div>
-                {(
-                  [
-                    ['tailoring', 'Tailoring & Measurements', '24 tailor measurements, family fit profiles, add-ons & workflow stages'],
-                    ['inventory', 'Inventory & Stock Tracking', 'Track stock quantities and low-stock alerts on retail items'],
-                    ['gst', 'GST / Tax Calculation', 'CGST & SGST breakdown on A4 and thermal bills'],
-                    ['thermal_print', '80mm Thermal Receipts', 'Compact receipt layout for counter thermal printers'],
-                    ['job_slip', 'Workshop / Cutting Job Slips', 'Price-free job tickets with QR codes for mobile scanning'],
-                  ] as const
-                ).map(([key, title, desc]) => (
-                  <label
-                    key={key}
-                    className="flex items-center justify-between gap-4 rounded-lg border px-3.5 py-2.5 cursor-pointer"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
-                  >
-                    <div>
-                      <div className="text-sm font-medium">{title}</div>
-                      <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>{desc}</div>
+              <div className="pt-2">
+                <div className="text-sm font-medium mb-1">Fine-tune active modules</div>
+                <div className="divide-y" style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', borderColor: 'var(--border)' }}>
+                  {(
+                    [
+                      ['tailoring', 'Tailoring & Measurements', '24 tailor measurements, family fit profiles, add-ons & workflow stages'],
+                      ['inventory', 'Inventory & Stock Tracking', 'Track stock quantities and low-stock alerts on retail items'],
+                      ['gst', 'GST / Tax Calculation', 'CGST & SGST breakdown on A4 and thermal bills'],
+                      ['thermal_print', '80mm Thermal Receipts', 'Compact receipt layout for counter thermal printers'],
+                      ['job_slip', 'Workshop / Cutting Job Slips', 'Price-free job tickets with QR codes for mobile scanning'],
+                    ] as const
+                  ).map(([key, title, desc]) => (
+                    <div key={key} style={{ borderColor: 'var(--border)' }}>
+                      <ToggleSwitch
+                        checked={modules[key]}
+                        onChange={() => toggleModule(key)}
+                        label={title}
+                        description={desc}
+                      />
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={modules[key]}
-                      onChange={() => toggleModule(key)}
-                      className="h-4 w-4 accent-[var(--accent)]"
-                    />
-                  </label>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}

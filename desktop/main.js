@@ -28,12 +28,14 @@ function atomicWriteFileSync(targetPath, data) {
 }
 
 function createWindow() {
+  const iconPath = path.join(__dirname, 'build', 'icon.png');
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 860,
     minWidth: 960,
     minHeight: 640,
     title: 'GlyphBill',
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#0c0e14',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -43,8 +45,12 @@ function createWindow() {
     }
   });
 
-  hotPatch = createHotPatchManager({ userDataDir: app.getPath('userData'), appVersion: PKG.version });
-  const patchedIndex = hotPatch.getActiveDistIndex();
+  // Never sideload hot-patches inside Microsoft Store (.appx / MSIX) builds
+  const isStoreBuild = Boolean(process.windowsStore);
+  hotPatch = isStoreBuild
+    ? null
+    : createHotPatchManager({ userDataDir: app.getPath('userData'), appVersion: PKG.version });
+  const patchedIndex = hotPatch ? hotPatch.getActiveDistIndex() : null;
   const packagedIndex = path.join(__dirname, 'app-dist', 'index.html');
   const devBuiltIndex = path.join(__dirname, '..', 'app', 'dist', 'index.html');
 
@@ -146,6 +152,9 @@ ipcMain.handle('shell:openExternal', (_e, url) => {
 });
 
 ipcMain.handle('updates:check', () => {
+  if (process.windowsStore) {
+    return { ok: true, managedByStore: true };
+  }
   if (!hotPatch) return { ok: false, error: 'Updater unavailable' };
   return hotPatch.checkForUpdates();
 });

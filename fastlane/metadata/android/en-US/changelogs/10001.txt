@@ -1,0 +1,4 @@
+Initial release of GlyphBill v1.0.0:
+• Self-serve white-label business setup with custom logo, branding, and modular features
+• Isolated multi-user Admin and Staff workspaces synced across Desktop and Android
+• Fast billing, tailoring measurements, workflow stages, vector PDF invoices, UPI QR codes, thermal receipts, and Day-End Cash Book

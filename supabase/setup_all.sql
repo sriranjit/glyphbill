@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS public.organizations (
   gstin text NOT NULL DEFAULT '',
   currency_symbol text NOT NULL DEFAULT '₹',
   currency_code text NOT NULL DEFAULT 'INR',
-  brand_color text NOT NULL DEFAULT '#7C2D4F',
+  brand_color text NOT NULL DEFAULT '#0D9488',
   logo_url text NOT NULL DEFAULT '',
   signature_url text NOT NULL DEFAULT '',
   invoice_footer text NOT NULL DEFAULT 'Thank you for your business!',
@@ -601,8 +601,9 @@ CREATE POLICY branding_admin_delete ON storage.objects
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- 1. First-Run Organization Bootstrap (Zero Manual User-ID SQL Needed!)
---    Only allowed when the logged-in user has no profile AND zero orgs exist.
+-- 1. Self-Serve Organization Bootstrap (Public Multi-Business Store Onboarding)
+--    Allows any authenticated user who does not yet belong to a business to
+--    create their own isolated organization and become its Admin.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.bootstrap_first_org(p_payload jsonb)
 RETURNS jsonb
@@ -613,7 +614,9 @@ AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_org_id uuid;
+  v_base_slug text;
   v_slug text;
+  v_suffix int := 2;
   v_item jsonb;
   v_idx int := 0;
   v_org public.organizations%ROWTYPE;
@@ -623,26 +626,25 @@ BEGIN
     RAISE EXCEPTION 'Authentication required';
   END IF;
 
-  -- Serialize bootstrap checks
-  LOCK TABLE public.organizations IN SHARE ROW EXCLUSIVE MODE;
-
   IF EXISTS (SELECT 1 FROM public.profiles WHERE id = v_uid) THEN
-    RAISE EXCEPTION 'Profile already exists for this user';
+    RAISE EXCEPTION 'Your account already belongs to a business workspace.';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM public.organizations) THEN
-    RAISE EXCEPTION 'An organization already exists. Ask your administrator for an invite.';
-  END IF;
+  v_base_slug := regexp_replace(lower(COALESCE(p_payload->>'slug', p_payload->>'name', 'my-business')), '[^a-z0-9]+', '-', 'g');
+  v_base_slug := trim(both '-' FROM v_base_slug);
+  IF v_base_slug = '' THEN v_base_slug := 'business'; END IF;
 
-  v_slug := regexp_replace(lower(COALESCE(p_payload->>'slug', p_payload->>'name', 'my-business')), '[^a-z0-9]+', '-', 'g');
-  v_slug := trim(both '-' FROM v_slug);
-  IF v_slug = '' THEN v_slug := 'business-1'; END IF;
+  v_slug := v_base_slug;
+  WHILE EXISTS (SELECT 1 FROM public.organizations WHERE slug = v_slug) LOOP
+    v_slug := v_base_slug || '-' || v_suffix::text;
+    v_suffix := v_suffix + 1;
+  END LOOP;
 
   INSERT INTO public.organizations (
     slug, name, tagline, owner_name, address, phone, email, upi_id, upi_name, gstin,
     currency_symbol, currency_code, brand_color, logo_url, invoice_footer,
     business_preset, enabled_modules, numbering_config, gst_config,
-    addon_catalog, measurement_catalog, workflow_stages
+    addon_catalog, measurement_catalog, workflow_stages, staff_permissions
   )
   VALUES (
     v_slug,
@@ -657,7 +659,7 @@ BEGIN
     COALESCE(p_payload->>'gstin', ''),
     COALESCE(NULLIF(p_payload->>'currency_symbol', ''), '₹'),
     COALESCE(NULLIF(p_payload->>'currency_code', ''), 'INR'),
-    COALESCE(NULLIF(p_payload->>'brand_color', ''), '#7C2D4F'),
+    COALESCE(NULLIF(p_payload->>'brand_color', ''), '#0D9488'),
     COALESCE(p_payload->>'logo_url', ''),
     COALESCE(NULLIF(p_payload->>'invoice_footer', ''), 'Thank you for your business!'),
     COALESCE(NULLIF(p_payload->>'business_preset', ''), 'tailoring'),
@@ -666,7 +668,8 @@ BEGIN
     COALESCE(p_payload->'gst_config', '{"enabled":false,"default_rate":5,"inclusive":false}'::jsonb),
     COALESCE(p_payload->'addon_catalog', '[]'::jsonb),
     COALESCE(p_payload->'measurement_catalog', '[]'::jsonb),
-    COALESCE(p_payload->'workflow_stages', '["accepted","cutting","stitching","ready","delivered"]'::jsonb)
+    COALESCE(p_payload->'workflow_stages', '["accepted","cutting","stitching","ready","delivered"]'::jsonb),
+    COALESCE(p_payload->'staff_permissions', '{"can_view_history":true,"max_discount_pct":10}'::jsonb)
   )
   RETURNING * INTO v_org;
 
@@ -678,7 +681,7 @@ BEGIN
     v_org_id,
     COALESCE(NULLIF(trim(p_payload->>'admin_name'), ''), NULLIF(trim(p_payload->>'owner_name'), ''), 'Owner'),
     'admin',
-    'super_admin',
+    'admin',
     true
   )
   RETURNING * INTO v_profile;

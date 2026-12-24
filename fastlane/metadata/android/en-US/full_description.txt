@@ -1,0 +1,11 @@
+GlyphBill is a fast, white-label billing and order management app for tailoring studios, boutiques, retail counters, and service businesses — built for seamless Desktop & Mobile cloud sync.
+
+Each business gets its own private, isolated workspace with custom logo, shop name, invoice branding, and team logins:
+
+• White-Label Setup: Add your business name, logo, invoice accent color, UPI ID, GSTIN, and enable only the modules you need.
+• Multi-User Team Access: Create Admin and Staff logins right inside Settings. Staff see only their own business's data with configurable discount caps and role-based restrictions.
+• Fast Invoicing & Payments: Create bills with advance, partial, or full payments across Cash, UPI, Card, and Bank modes.
+• Tailoring & Workshop Workflow: Track 24 customizable measurements, family fit profiles, per-piece add-on charges, urgent tags, and one-tap stage updates (Accepted → Cutting → Stitching → Ready → Delivered).
+• Vector PDF & Print Ready: Generate crisp A4 invoices with dynamic UPI QR codes, 80mm thermal receipts, and price-free workshop cutting job slips with scannable Order QR codes.
+• Analytics & Day-End Cash Book: Admin-only revenue overview, collections by payment mode, Excel exports, and one-click JSON backups.
+• Offline-Resilient Sync: Keep working even when connectivity drops; queued updates sync automatically once back online.

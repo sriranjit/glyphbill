@@ -159,6 +159,7 @@ interface AppState {
   enterLocalWorkspace: (opts?: { orgId?: string; userId?: string }) => void;
   switchToCloudLogin: () => void;
   signIn: (email: string, password: string) => Promise<boolean>;
+  signUp: (email: string, password: string) => Promise<{ ok: boolean; needsConfirmation?: boolean; error?: string }>;
   signOut: () => Promise<void>;
   completeOnboarding: (payload: {
     org: Omit<Organization, 'id' | 'is_active'>;
@@ -248,12 +249,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const theme = get().theme;
     applyBrandBranding({ theme });
 
-    // In local development, launch directly into the local workspace with full Admin access
-    const isLocalHost =
-      import.meta.env.DEV ||
-      window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1';
-    if (isLocalHost && localStorage.getItem(FORCE_CLOUD_KEY) !== '1') {
+    // Only auto-open the local dev workspace when running Vite dev server.
+    // Packaged Electron Desktop & Android Capacitor builds always launch into cloud auth
+    // (unless explicitly lacking cloud env config, in which case local workspace is a safe fallback).
+    const isDevServer = import.meta.env.DEV;
+    if (isDevServer && localStorage.getItem(FORCE_CLOUD_KEY) !== '1') {
       get().enterLocalWorkspace();
       return;
     }
@@ -363,6 +363,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     await get().initialize();
     return true;
+  },
+
+  signUp: async (email, password) => {
+    set({ authError: null });
+    const cleanEmail = email.trim().toLowerCase();
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      const err = 'Cloud server is not configured.';
+      set({ authError: err });
+      return { ok: false, error: err };
+    }
+
+    localStorage.setItem(FORCE_CLOUD_KEY, '1');
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+    });
+    if (error) {
+      set({ authError: error.message });
+      return { ok: false, error: error.message };
+    }
+    // Supabase returns an empty identities array if the email is already registered
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      const err = 'An account with this email already exists. Switch to Sign In instead.';
+      set({ authError: err });
+      return { ok: false, error: err };
+    }
+    if (!data.session) {
+      return { ok: true, needsConfirmation: true };
+    }
+    await get().initialize();
+    return { ok: true, needsConfirmation: false };
   },
 
   signOut: async () => {
