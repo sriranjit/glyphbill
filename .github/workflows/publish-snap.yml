@@ -1,0 +1,123 @@
+name: Build & Publish GlyphBill Snap Package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional GitHub Release tag to attach .snap asset (e.g. v1.0.0)'
+        required: false
+        default: ''
+      channel:
+        description: 'Snap Store release channel (stable, candidate, beta, edge)'
+        required: false
+        default: 'stable'
+      metadata_only:
+        description: 'Sync icon & screenshots to Snap Store only (skip rebuilding .snap)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-snap:
+    if: ${{ !inputs.metadata_only && (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build Shared Frontend Bundle
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install Desktop Dependencies & Build Linux Unpacked App
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run dist:linux:dir
+          ls -lh dist/linux-unpacked/
+
+      - name: Build Snap Package (strict confinement)
+        uses: snapcore/action-build@v1
+        id: snapcraft
+
+      - name: Inspect Built Snap Package
+        run: |
+          ls -lh "${{ steps.snapcraft.outputs.snap }}"
+
+      - name: Attach .snap Asset to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+          TARGET_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+        run: |
+          if [ -n "$TARGET_TAG" ] && gh release view "$TARGET_TAG" >/dev/null 2>&1; then
+            gh release upload "$TARGET_TAG" "$SNAP_FILE" --repo "${{ github.repository }}" --clobber
+          fi
+
+      - name: Upload Snap Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: glyphbill-snap
+          path: ${{ steps.snapcraft.outputs.snap }}
+
+      - name: Check Snapcraft Store Credentials
+        id: snap_auth
+        env:
+          SNAP_CREDS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -n "$SNAP_CREDS" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "SNAPCRAFT_STORE_CREDENTIALS secret not set yet — .snap built and attached to GitHub Release."
+          fi
+
+      - name: Publish to Ubuntu Snap Store
+        if: steps.snap_auth.outputs.configured == 'true'
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          release: ${{ github.event.inputs.channel || 'stable' }}
+
+      - name: Sync Snap Store Listing Icon, Screenshots & Metadata
+        if: steps.snap_auth.outputs.configured == 'true'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+        run: |
+          snapcraft upload-metadata "$SNAP_FILE" --force
+          /snap/snapcraft/current/bin/python3 scripts/sync-snap-screenshots.py glyphbill snap/gui/icon.png snap/screenshots
+
+  sync-snap-media-only:
+    if: ${{ inputs.metadata_only }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Snapcraft
+        run: |
+          sudo snap install snapcraft --classic
+
+      - name: Sync Icon & Screenshots to Ubuntu App Center
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          /snap/snapcraft/current/bin/python3 scripts/sync-snap-screenshots.py glyphbill snap/gui/icon.png snap/screenshots

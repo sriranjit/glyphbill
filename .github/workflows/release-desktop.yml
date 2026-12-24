@@ -1,0 +1,124 @@
+name: Build GlyphBill Desktop Installers (Linux & Windows + Microsoft Store APPX)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'GitHub Release tag to attach installers to (e.g. v1.0.0)'
+        required: true
+        type: string
+      windows_only:
+        description: 'Build Windows targets only (skip Linux)'
+        required: false
+        default: false
+        type: boolean
+      appx_only:
+        description: 'Build Microsoft Store .appx only'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    if: ${{ !inputs.windows_only && !inputs.appx_only }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build Shared Frontend Bundle
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Build Linux .deb and .AppImage
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx electron-builder --linux --publish never
+          ls -lh dist/*.deb dist/*.AppImage
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: glyphbill-linux-installers
+          path: |
+            desktop/dist/*.deb
+            desktop/dist/*.AppImage
+
+      - name: Attach Linux Installers to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+        run: |
+          if [ -n "$TAG" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" desktop/dist/*.deb desktop/dist/*.AppImage --repo "${{ github.repository }}" --clobber
+          fi
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build Shared Frontend Bundle
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Build Windows Installers (.exe & Microsoft Store .appx)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          APPX_ONLY: ${{ inputs.appx_only }}
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          if ($env:APPX_ONLY -eq 'true') {
+            npx electron-builder --win appx --publish never
+          } else {
+            npx electron-builder --win --publish never
+          }
+          Get-ChildItem dist\*.exe, dist\*.appx -ErrorAction SilentlyContinue | Format-Table Name, Length
+
+      - name: Upload Windows & Store Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: glyphbill-windows-installers
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.appx
+
+      - name: Attach Windows Installers to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+        run: |
+          if ($env:TAG) {
+            $files = @(Get-ChildItem desktop\dist\*.exe, desktop\dist\*.appx -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+            if ($files.Count -gt 0) {
+              gh release upload "$env:TAG" @files --repo "${{ github.repository }}" --clobber
+            }
+          }

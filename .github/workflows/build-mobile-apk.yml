@@ -1,0 +1,159 @@
+name: Build GlyphBill Mobile Android APK & Google Play AAB
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach APK & Play .aab to (e.g. v1.0.0; leave empty for package.json version)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify & Ensure Android SDK 36
+        shell: bash
+        run: |
+          if [ ! -d "${ANDROID_HOME}/platforms/android-36" ]; then
+            SDKMGR=$(find "${ANDROID_HOME}/cmdline-tools" -name "sdkmanager" 2>/dev/null | head -n 1 || true)
+            if [ -n "$SDKMGR" ]; then
+              yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+              yes | "$SDKMGR" "platforms;android-36" "build-tools;36.0.0" || yes | "$SDKMGR" "platforms;android-36" || true
+            fi
+          fi
+
+      - name: Resolve Version & Release Tag
+        id: meta
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.release.tag_name }}" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          elif [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            VER=$(node -p "require('./mobile/package.json').version")
+            TAG="v${VER}"
+          fi
+          VER="${TAG#mobile-v}"
+          VER="${VER#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Shared Frontend Bundle
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install Mobile Dependencies & Sync Capacitor Android
+        working-directory: mobile
+        env:
+          CI: 'true'
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx cap sync android
+
+      - name: Decode Release Signing Keystore
+        id: sign
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/glyphbill-release.jks"
+            echo "keystore_path=$RUNNER_TEMP/glyphbill-release.jks" >> "$GITHUB_OUTPUT"
+            echo "Release signing keystore decoded."
+          else
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "WARNING: No ANDROID_KEYSTORE_BASE64 secret found (unsigned release artifacts will be built)."
+          fi
+
+      - name: Build Release APKs & Google Play App Bundle (.aab)
+        working-directory: mobile/android
+        env:
+          GLYPHBILL_KEYSTORE_PATH: ${{ steps.sign.outputs.keystore_path }}
+          GLYPHBILL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          GLYPHBILL_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GLYPHBILL_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDirectRelease assembleStoreRelease bundleStoreRelease --no-daemon
+
+      - name: Name & Verify Android APKs and Google Play .aab
+        shell: bash
+        run: |
+          DIRECT_APK=$(find mobile/android/app/build/outputs/apk/direct/release -name "*.apk" | head -n 1)
+          STORE_APK=$(find mobile/android/app/build/outputs/apk/store/release -name "*.apk" | head -n 1)
+          PLAY_AAB=$(find mobile/android/app/build/outputs/bundle/storeRelease -name "*.aab" | head -n 1)
+          if [ -z "$DIRECT_APK" ] || [ -z "$STORE_APK" ] || [ -z "$PLAY_AAB" ]; then
+            echo "ERROR: Expected direct APK, store APK, and Google Play .aab!"
+            find mobile/android/app/build/outputs -type f || true
+            exit 1
+          fi
+          VER="${{ steps.meta.outputs.version }}"
+          DIRECT_OUT="$RUNNER_TEMP/GlyphBill-${VER}.apk"
+          STORE_OUT="$RUNNER_TEMP/GlyphBill-Store-${VER}.apk"
+          PLAY_OUT="$RUNNER_TEMP/GlyphBill-Play-${VER}.aab"
+          cp "$DIRECT_APK" "$DIRECT_OUT"
+          cp "$STORE_APK" "$STORE_OUT"
+          cp "$PLAY_AAB" "$PLAY_OUT"
+          ls -lh "$DIRECT_OUT" "$STORE_OUT" "$PLAY_OUT"
+
+          AAPT2=$(find "$ANDROID_SDK_ROOT/build-tools" -name "aapt2" 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$AAPT2" ]; then
+            "$AAPT2" dump badging "$STORE_OUT" | head -n 5
+            "$AAPT2" dump permissions "$STORE_OUT"
+            if "$AAPT2" dump permissions "$STORE_OUT" | grep -q "REQUEST_INSTALL_PACKAGES"; then
+              echo "ERROR: Store APK must NOT contain REQUEST_INSTALL_PACKAGES!"
+              exit 1
+            fi
+          fi
+
+      - name: Upload APK & Play .aab Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlyphBill-${{ steps.meta.outputs.version }}-android
+          path: |
+            ${{ runner.temp }}/GlyphBill-${{ steps.meta.outputs.version }}.apk
+            ${{ runner.temp }}/GlyphBill-Store-${{ steps.meta.outputs.version }}.apk
+            ${{ runner.temp }}/GlyphBill-Play-${{ steps.meta.outputs.version }}.aab
+
+      - name: Attach APKs & Play .aab to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VER: ${{ steps.meta.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "$RUNNER_TEMP/GlyphBill-${VER}.apk" \
+              "$RUNNER_TEMP/GlyphBill-Store-${VER}.apk" \
+              "$RUNNER_TEMP/GlyphBill-Play-${VER}.aab" \
+              --repo "${{ github.repository }}" --clobber
+          fi
