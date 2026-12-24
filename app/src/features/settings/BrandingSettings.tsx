@@ -63,7 +63,7 @@ export function BrandingSettings() {
   const [gstin, setGstin] = useState(org?.gstin || '');
   const [address, setAddress] = useState(org?.address || '');
   const [currencySymbol, setCurrencySymbol] = useState(org?.currency_symbol || '₹');
-  const [brandColor, setBrandColor] = useState(org?.brand_color || '#5B4EE6');
+  const [brandColor, setBrandColor] = useState(org?.brand_color || '#0D9488');
   const [logoUrl, setLogoUrl] = useState(org?.logo_url || '');
   const [invoiceFooter, setInvoiceFooter] = useState(org?.invoice_footer || '');
   const [modules, setModules] = useState<EnabledModules>(
@@ -371,7 +371,7 @@ export function BrandingSettings() {
           <div>
             <label className="mb-2 block text-xs font-medium">Printed A4 Invoice Accent Color</label>
             <div className="flex flex-wrap items-center gap-2">
-              {[{ name: 'GlyphBook Indigo', hex: '#5B4EE6' }, ...BRAND_SWATCHES].map((s) => {
+              {[{ name: 'GlyphBill Emerald', hex: '#0D9488' }, ...BRAND_SWATCHES].map((s) => {
                 const selected = brandColor.toLowerCase() === s.hex.toLowerCase();
                 return (
                   <button

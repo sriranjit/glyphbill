@@ -41,7 +41,7 @@ export const DEFAULT_LOCAL_ORG: Organization = {
   gstin: '',
   currency_symbol: '₹',
   currency_code: 'INR',
-  brand_color: '#5B4EE6',
+  brand_color: '#0D9488',
   logo_url: '',
   signature_url: '',
   invoice_footer: 'Thank you for your business!',

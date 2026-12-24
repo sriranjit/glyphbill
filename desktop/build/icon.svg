@@ -1,59 +1,80 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="10%" y1="0%" x2="90%" y2="100%">
-      <stop offset="0%" stop-color="#8b7bff"/>
-      <stop offset="46%" stop-color="#5e48e8"/>
-      <stop offset="100%" stop-color="#25166b"/>
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="48%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#064e3b"/>
     </linearGradient>
-    <radialGradient id="glow" cx="72%" cy="22%" r="58%">
-      <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.42"/>
-      <stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
+    <radialGradient id="glow" cx="76%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="s3" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.11"/>
-    </linearGradient>
-    <linearGradient id="s2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.54"/>
-      <stop offset="100%" stop-color="#ddd6fe" stop-opacity="0.28"/>
-    </linearGradient>
-    <linearGradient id="s1" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="paper" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="72%" stop-color="#f5f3ff"/>
-      <stop offset="100%" stop-color="#e4deff"/>
+      <stop offset="72%" stop-color="#f0fdfa"/>
+      <stop offset="100%" stop-color="#d1fae5"/>
     </linearGradient>
-    <linearGradient id="rib" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#6366f1"/>
+    <linearGradient id="badge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="55%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#047857"/>
     </linearGradient>
     <filter id="sh" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="15" stdDeviation="16" flood-color="#130a3f" flood-opacity="0.44"/>
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#022c22" flood-opacity="0.45"/>
+    </filter>
+    <filter id="bsh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#022c22" flood-opacity="0.35"/>
     </filter>
   </defs>
+
+  <!-- Suite Squircle Backdrop -->
   <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#bg)"/>
   <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#glow)"/>
   <rect x="20" y="20" width="472" height="472" rx="116" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="3.5"/>
 
-  <g filter="url(#sh)" transform="translate(264, 256) scale(0.86) translate(-256, -256)">
-    <!-- Back frosted glass receipt sheet -->
-    <rect x="172" y="96" width="218" height="286" rx="38" transform="rotate(7 281 239)" fill="url(#s3)" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2.5"/>
-    <!-- Middle frosted lavender sheet -->
-    <rect x="148" y="106" width="222" height="290" rx="38" transform="rotate(3 259 251)" fill="url(#s2)" stroke="#ffffff" stroke-opacity="0.40" stroke-width="2.5"/>
-    <!-- Front satin-white invoice sheet -->
-    <rect x="120" y="120" width="236" height="296" rx="38" fill="url(#s1)"/>
-    <!-- Indigo ledger margin -->
-    <path d="M158 120 H174 V416 H158 C137 416 120 399 120 378 V158 C120 137 137 120 158 120 Z" fill="#4f46e5" fill-opacity="0.17"/>
-    <!-- Cyan-indigo ribbon tag -->
-    <path d="M286 120 H322 V192 L304 177 L286 192 Z" fill="url(#rib)"/>
-    <!-- Invoice mark & itemized total bars -->
-    <circle cx="212" cy="174" r="14" fill="#6c5ce7" fill-opacity="0.22"/>
-    <circle cx="212" cy="174" r="7" fill="#5e48e8"/>
-    <rect x="196" y="224" width="122" height="18" rx="9" fill="#4f46e5"/>
-    <rect x="196" y="262" width="84" height="18" rx="9" fill="#8b7bff"/>
-    <rect x="196" y="300" width="102" height="16" rx="8" fill="#c4b5fd"/>
-    <!-- Highlighted invoice total bar -->
-    <rect x="196" y="346" width="122" height="26" rx="13" fill="url(#rib)" fill-opacity="0.22"/>
-    <rect x="256" y="352" width="52" height="14" rx="7" fill="#5e48e8"/>
-    <circle cx="212" cy="359" r="6" fill="#38bdf8"/>
+  <!-- Symmetric Serrated Receipt Silhouette -->
+  <g filter="url(#sh)">
+    <path
+      d="M156 98 H356 C374 98 388 112 388 130 V394 L366 374 L344 394 L322 374 L300 394 L278 374 L256 394 L234 374 L212 394 L190 374 L168 394 L146 374 L124 394 V130 C124 112 138 98 156 98 Z"
+      fill="url(#paper)"
+    />
+    <!-- Top Subtle Receipt Header Band -->
+    <path
+      d="M156 98 H356 C374 98 388 112 388 130 V162 H124 V130 C124 112 138 98 156 98 Z"
+      fill="#0d9488"
+      fill-opacity="0.14"
+    />
+    <circle cx="164" cy="130" r="11" fill="#0d9488"/>
+    <rect x="188" y="121" width="112" height="18" rx="9" fill="#0f766e"/>
+
+    <!-- Itemized Billing Rows + Right Price Pills -->
+    <rect x="156" y="196" width="124" height="18" rx="9" fill="#0f766e" fill-opacity="0.85"/>
+    <rect x="304" y="196" width="52" height="18" rx="9" fill="#14b8a6"/>
+
+    <rect x="156" y="236" width="98" height="18" rx="9" fill="#14b8a6" fill-opacity="0.65"/>
+    <rect x="312" y="236" width="44" height="18" rx="9" fill="#5eead4"/>
+
+    <rect x="156" y="276" width="112" height="16" rx="8" fill="#5eead4" fill-opacity="0.8"/>
+    <rect x="304" y="276" width="52" height="16" rx="8" fill="#99f6e4"/>
+
+    <!-- Perforated Total Divider -->
+    <line x1="156" y1="318" x2="356" y2="318" stroke="#0d9488" stroke-opacity="0.28" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"/>
+
+    <!-- Total Label Bar -->
+    <rect x="156" y="338" width="90" height="18" rx="9" fill="#065f46"/>
+  </g>
+
+  <!-- Paid Checkmark Coin Badge -->
+  <g filter="url(#bsh)">
+    <circle cx="358" cy="356" r="68" fill="#ffffff"/>
+    <circle cx="358" cy="356" r="58" fill="url(#badge)"/>
+    <path
+      d="M331 357 L350 376 L387 336"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="17"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </g>
 </svg>

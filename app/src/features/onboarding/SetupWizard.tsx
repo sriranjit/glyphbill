@@ -5,13 +5,13 @@ import {
   Check,
   ImagePlus,
   Moon,
-  ReceiptText,
   Scissors,
   ShoppingBag,
   Sparkles,
   Sun,
   Wrench,
 } from 'lucide-react';
+import { GlyphBillLogo } from '../../components/GlyphBillLogo';
 import { applyBrandBranding } from '../../core/branding';
 import { BRAND_SWATCHES, BUSINESS_PRESETS } from '../../core/presets';
 import { useAppStore } from '../../core/store';
@@ -82,7 +82,7 @@ export function SetupWizard() {
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [ownerName, setOwnerName] = useState('');
-  const [brandColor, setBrandColor] = useState('#5B4EE6');
+  const [brandColor, setBrandColor] = useState('#0D9488');
   const [logoUrl, setLogoUrl] = useState('');
 
   // Step 2 — Preset & Modules
@@ -230,12 +230,7 @@ export function SetupWizard() {
         style={{ backgroundColor: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}
       >
         <div className="flex items-center gap-3">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
-          >
-            <ReceiptText size={16} />
-          </div>
+          <GlyphBillLogo size={34} />
           <div>
             <div className="text-sm font-semibold">GlyphBill Workspace Setup</div>
             <div className="text-xs" style={{ color: 'var(--fg-muted)' }}>
