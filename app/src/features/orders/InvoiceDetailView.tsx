@@ -815,11 +815,15 @@ export function InvoiceDetailView({ invoiceId }: { invoiceId: number }) {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="gb-btn w-full py-2 text-xs"
+                    className={`gb-btn w-full ${paymentAction === 'refund' ? '' : 'gb-btn-primary'}`}
                     style={
                       paymentAction === 'refund'
-                        ? { backgroundColor: 'var(--danger)', color: '#fff' }
-                        : { backgroundColor: 'var(--accent-solid)', color: '#fff' }
+                        ? {
+                            backgroundColor: 'rgba(185, 28, 28, 0.78)',
+                            borderColor: 'rgba(248, 113, 113, 0.35)',
+                            color: '#ffffff',
+                          }
+                        : undefined
                     }
                   >
                     {paymentAction === 'refund' ? <RotateCcw size={14} /> : <CheckCircle2 size={15} />}

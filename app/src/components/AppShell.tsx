@@ -135,32 +135,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Restrained Compose Action (Linear-style subtle bordered row, zero loud neon fill) */}
+          {/* Frosted Glass Compose Action */}
           <div className={sidebarOpen ? 'px-2.5 pt-3 pb-1.5' : 'px-2 pt-3 pb-1.5 flex justify-center'}>
             <button
               type="button"
               onClick={() => navigate('new_bill')}
               title={`${newLabel} · Ctrl+N`}
-              className={`flex items-center rounded-md border text-[12.5px] font-medium cursor-pointer transition-colors ${
-                sidebarOpen ? 'w-full justify-between px-2.5 h-[32px]' : 'w-9 h-9 justify-center p-0'
+              className={`gb-btn ${
+                isNewBillActive ? 'gb-btn-primary' : 'gb-btn-secondary'
+              } ${
+                sidebarOpen ? 'w-full justify-between px-2.5' : 'w-9 h-9 p-0 justify-center'
               }`}
-              style={{
-                backgroundColor: isNewBillActive ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                borderColor: isNewBillActive ? 'var(--accent)' : 'var(--border)',
-                color: isNewBillActive ? 'var(--accent)' : 'var(--fg-primary)',
-              }}
             >
               <span className="flex items-center gap-2 min-w-0">
-                <Plus size={14} className="shrink-0" style={{ color: 'var(--accent)' }} />
+                <Plus size={14} className="shrink-0" style={{ color: isNewBillActive ? '#ffffff' : 'var(--accent)' }} />
                 {sidebarOpen && <span className="truncate">{newLabel}</span>}
               </span>
               {sidebarOpen && (
                 <kbd
                   className="rounded px-1.5 py-0.5 text-[10px] font-normal shrink-0"
                   style={{
-                    backgroundColor: 'var(--bg-sidebar)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--fg-muted)',
+                    backgroundColor: isNewBillActive ? 'rgba(255,255,255,0.16)' : 'var(--bg-sidebar)',
+                    border: `1px solid ${isNewBillActive ? 'rgba(255,255,255,0.22)' : 'var(--border)'}`,
+                    color: isNewBillActive ? '#ffffff' : 'var(--fg-muted)',
                   }}
                 >
                   Ctrl+N

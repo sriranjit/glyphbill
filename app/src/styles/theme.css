@@ -52,6 +52,22 @@
   --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
 
+  /* Frosted Glass Button & Bar Surfaces (Light) */
+  --glass-primary-bg: rgba(15, 118, 110, 0.84);
+  --glass-primary-hover: rgba(17, 94, 89, 0.92);
+  --glass-primary-border: rgba(255, 255, 255, 0.28);
+  --glass-primary-highlight: rgba(255, 255, 255, 0.30);
+  --glass-primary-shadow: 0 3px 10px rgba(15, 118, 110, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+  --glass-secondary-bg: rgba(255, 255, 255, 0.66);
+  --glass-secondary-hover: rgba(255, 255, 255, 0.86);
+  --glass-secondary-border: rgba(15, 23, 42, 0.11);
+  --glass-secondary-hover-border: rgba(15, 23, 42, 0.20);
+  --glass-secondary-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  --glass-bar-bg: rgba(250, 251, 254, 0.78);
+  --glass-ghost-hover: rgba(15, 23, 42, 0.06);
+
   --scrollbar-thumb: rgba(15, 23, 42, 0.15);
   --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
 
@@ -105,6 +121,22 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.22);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56), 0 6px 16px rgba(0, 0, 0, 0.3);
+
+  /* Frosted Glass Button & Bar Surfaces (Dark Obsidian) */
+  --glass-primary-bg: rgba(15, 118, 110, 0.72);
+  --glass-primary-hover: rgba(13, 148, 136, 0.84);
+  --glass-primary-border: rgba(94, 234, 212, 0.34);
+  --glass-primary-highlight: rgba(255, 255, 255, 0.22);
+  --glass-primary-shadow: 0 4px 14px rgba(2, 44, 34, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+  --glass-secondary-bg: rgba(31, 36, 51, 0.56);
+  --glass-secondary-hover: rgba(42, 49, 68, 0.74);
+  --glass-secondary-border: rgba(255, 255, 255, 0.11);
+  --glass-secondary-hover-border: rgba(255, 255, 255, 0.20);
+  --glass-secondary-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --glass-bar-bg: rgba(17, 20, 28, 0.76);
+  --glass-ghost-hover: rgba(255, 255, 255, 0.08);
 
   --scrollbar-thumb: rgba(255, 255, 255, 0.12);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
@@ -238,11 +270,14 @@
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: background-color 0.14s, color 0.14s, border-color 0.14s, box-shadow 0.14s;
   }
 
   .gb-icon-btn:hover {
-    background: var(--bg-hover);
+    background: var(--glass-ghost-hover);
+    border-color: var(--glass-secondary-border);
     color: var(--fg-primary);
   }
 
@@ -369,15 +404,21 @@
     justify-content: center;
     gap: 6px;
     height: 32px;
-    padding: 0 12px;
-    border-radius: 6px;
+    padding: 0 13px;
+    border-radius: 7px;
     font-size: 12.5px;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     border: 1px solid transparent;
-    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
     user-select: none;
+  }
+
+  .gb-btn:active:not(:disabled) {
+    transform: translateY(0.5px);
   }
 
   .gb-btn:disabled {
@@ -385,36 +426,54 @@
     cursor: not-allowed;
   }
 
-  /* Flat, authoritative solid CTA — zero gradients, zero glow */
+  /* Frosted Emerald Glass Primary Button */
   .gb-btn-primary {
-    background: var(--accent-solid);
+    background: var(--glass-primary-bg);
     color: #ffffff;
     font-weight: 600;
+    border-color: var(--glass-primary-border);
+    box-shadow: var(--glass-primary-shadow);
   }
 
   .gb-btn-primary:hover:not(:disabled) {
-    background: var(--accent-solid-hover);
+    background: var(--glass-primary-hover);
+    border-color: var(--glass-primary-highlight);
   }
 
+  /* Frosted Crystal / Obsidian Glass Secondary Button */
   .gb-btn-secondary {
-    background: var(--bg-subtle);
+    background: var(--glass-secondary-bg);
     color: var(--fg-primary);
-    border-color: var(--border);
+    border-color: var(--glass-secondary-border);
+    box-shadow: var(--glass-secondary-shadow);
   }
 
   .gb-btn-secondary:hover:not(:disabled) {
-    border-color: var(--border-strong);
-    background: var(--bg-hover);
+    background: var(--glass-secondary-hover);
+    border-color: var(--glass-secondary-hover-border);
   }
 
   .gb-btn-ghost {
     background: transparent;
     color: var(--fg-secondary);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .gb-btn-ghost:hover:not(:disabled) {
-    background: var(--bg-hover);
+    background: var(--glass-ghost-hover);
+    border-color: var(--glass-secondary-border);
     color: var(--fg-primary);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Frosted Glass Floating Toolbar (Print Modal, etc.) */
+  .gb-glass-bar {
+    background: var(--glass-bar-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border-bottom: 1px solid var(--border);
   }
 
   /* Clean Underline Filter Tabs (Desktop Ledger Standard) */
@@ -515,14 +574,20 @@
 }
 
 @media print {
-  aside,
-  header,
-  footer,
-  nav {
-    display: none !important;
+  @page {
+    margin: 10mm;
   }
+  html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body[data-print-modal='open'] #root {
+    display: none !important;
+  }
+  [data-print-hide] {
+    display: none !important;
   }
 }
