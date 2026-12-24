@@ -34,7 +34,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     title: 'GlyphBill',
-    backgroundColor: '#f8f7f4',
+    backgroundColor: '#0c0e14',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

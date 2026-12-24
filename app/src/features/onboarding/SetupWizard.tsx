@@ -73,7 +73,7 @@ export function SetupWizard() {
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [ownerName, setOwnerName] = useState('');
-  const [brandColor, setBrandColor] = useState('#7C2D4F');
+  const [brandColor, setBrandColor] = useState('#5B4EE6');
   const [logoUrl, setLogoUrl] = useState('');
 
   // Step 2 — Preset & Modules
@@ -90,8 +90,8 @@ export function SetupWizard() {
   const [invoicePrefix, setInvoicePrefix] = useState('INV');
 
   useEffect(() => {
-    applyBrandBranding({ brandColor, businessName: name || 'GlyphBill Setup', theme });
-  }, [brandColor, name, theme]);
+    applyBrandBranding({ businessName: name || 'GlyphBill Setup', theme });
+  }, [name, theme]);
 
   const activePreset = BUSINESS_PRESETS.find((p) => p.id === presetId) || BUSINESS_PRESETS[0];
 

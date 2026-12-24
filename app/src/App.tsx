@@ -12,6 +12,7 @@ import { HistoryView } from './features/history/HistoryView';
 import { SetupWizard } from './features/onboarding/SetupWizard';
 import { InvoiceDetailView } from './features/orders/InvoiceDetailView';
 import { BrandingSettings } from './features/settings/BrandingSettings';
+import { TenantsView } from './features/tenants/TenantsView';
 
 export default function App() {
   const mode = useAppStore((s) => s.mode);
@@ -62,6 +63,7 @@ export default function App() {
           {activeNav === 'history' && <HistoryView />}
           {activeNav === 'analytics' && <AnalyticsView />}
           {activeNav === 'settings' && <BrandingSettings />}
+          {activeNav === 'tenants' && <TenantsView />}
         </>
       )}
     </AppShell>

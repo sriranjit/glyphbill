@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, ImagePlus, Save, Server } from 'lucide-react';
-import { encodeSetupCode, loadConnectionConfig } from '../../core/connection';
+import { Check, ImagePlus, Save } from 'lucide-react';
 import { BRAND_SWATCHES } from '../../core/presets';
 import { useAppStore } from '../../core/store';
 import type { EnabledModules } from '../../types/database';
@@ -49,7 +48,7 @@ export function BrandingSettings() {
   const [gstin, setGstin] = useState(org?.gstin || '');
   const [address, setAddress] = useState(org?.address || '');
   const [currencySymbol, setCurrencySymbol] = useState(org?.currency_symbol || '₹');
-  const [brandColor, setBrandColor] = useState(org?.brand_color || '#7C2D4F');
+  const [brandColor, setBrandColor] = useState(org?.brand_color || '#5B4EE6');
   const [logoUrl, setLogoUrl] = useState(org?.logo_url || '');
   const [invoiceFooter, setInvoiceFooter] = useState(org?.invoice_footer || '');
   const [modules, setModules] = useState<EnabledModules>(
@@ -57,12 +56,8 @@ export function BrandingSettings() {
   );
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
 
   if (!org) return null;
-
-  const conn = loadConnectionConfig();
-  const setupCode = conn ? encodeSetupCode({ url: conn.url, anonKey: conn.anonKey, label: name || conn.label }) : '';
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,28 +81,32 @@ export function BrandingSettings() {
       gst_config: { ...org.gst_config, enabled: modules.gst },
     });
     setSaving(false);
-    setFeedback(res.ok ? { kind: 'ok', text: 'White-label branding & modules saved.' } : { kind: 'err', text: res.error || 'Save failed.' });
+    setFeedback(
+      res.ok
+        ? { kind: 'ok', text: 'Business logo, details & modules saved.' }
+        : { kind: 'err', text: res.error || 'Save failed.' },
+    );
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Branding &amp; Workspace Settings</h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
-            Customize logo, business details, accent color, and active modules for this workspace.
+          <h1 className="text-xl font-semibold tracking-tight">Business Branding &amp; Settings</h1>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+            Customize your shop logo, name, UPI details, invoice header accent, active modules, and staff accounts.
           </p>
         </div>
 
         <button type="submit" form="branding-settings-form" disabled={saving} className="gb-btn gb-btn-primary">
-          <Save size={16} />
+          <Save size={15} />
           {saving ? 'Saving…' : 'Save Changes'}
         </button>
       </div>
 
       {feedback && (
         <div
-          className="rounded-lg px-4 py-2.5 text-sm font-medium"
+          className="rounded-lg px-4 py-2.5 text-xs font-medium"
           style={{
             backgroundColor: feedback.kind === 'ok' ? 'var(--success-soft)' : 'var(--danger-soft)',
             color: feedback.kind === 'ok' ? 'var(--success)' : 'var(--danger)',
@@ -117,10 +116,10 @@ export function BrandingSettings() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Branding & Details */}
-        <form id="branding-settings-form" onSubmit={handleSave} className="gb-card space-y-5 p-6 lg:col-span-7">
-          <h2 className="text-base font-semibold">White-Label Identity</h2>
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Business Identity Form */}
+        <form id="branding-settings-form" onSubmit={handleSave} className="gb-card space-y-5 p-5 lg:col-span-7">
+          <h2 className="text-sm font-semibold">Shop Logo &amp; Invoice Identity</h2>
 
           <div className="flex flex-wrap items-center gap-4">
             <div
@@ -138,7 +137,7 @@ export function BrandingSettings() {
             <div className="flex flex-wrap items-center gap-2">
               <label className="gb-btn gb-btn-secondary text-xs">
                 <ImagePlus size={14} />
-                Change Logo
+                Upload Logo
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -157,53 +156,53 @@ export function BrandingSettings() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Business Name</label>
+              <label className="mb-1 block text-xs font-medium">Business Name</label>
               <input value={name} onChange={(e) => setName(e.target.value)} className="gb-input" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Tagline</label>
+              <label className="mb-1 block text-xs font-medium">Tagline</label>
               <input value={tagline} onChange={(e) => setTagline(e.target.value)} className="gb-input" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Owner Name</label>
+              <label className="mb-1 block text-xs font-medium">Owner Name</label>
               <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="gb-input" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Phone / WhatsApp</label>
+              <label className="mb-1 block text-xs font-medium">Phone / WhatsApp</label>
               <input value={phone} onChange={(e) => setPhone(e.target.value)} className="gb-input tabular" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">UPI ID</label>
+              <label className="mb-1 block text-xs font-medium">UPI ID (Invoice QR)</label>
               <input value={upiId} onChange={(e) => setUpiId(e.target.value)} className="gb-input tabular" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Email</label>
+              <label className="mb-1 block text-xs font-medium">Email</label>
               <input value={email} onChange={(e) => setEmail(e.target.value)} className="gb-input" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">GSTIN (Optional)</label>
+              <label className="mb-1 block text-xs font-medium">GSTIN (Optional)</label>
               <input value={gstin} onChange={(e) => setGstin(e.target.value)} className="gb-input tabular uppercase" />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium">Currency Symbol</label>
+              <label className="mb-1 block text-xs font-medium">Currency Symbol</label>
               <input value={currencySymbol} onChange={(e) => setCurrencySymbol(e.target.value)} className="gb-input tabular" />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-sm font-medium">Address</label>
+              <label className="mb-1 block text-xs font-medium">Address</label>
               <textarea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} className="gb-input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-sm font-medium">Invoice Footer Note</label>
+              <label className="mb-1 block text-xs font-medium">Invoice Footer Note</label>
               <input value={invoiceFooter} onChange={(e) => setInvoiceFooter(e.target.value)} className="gb-input" />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium">Brand Accent Color</label>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {BRAND_SWATCHES.map((s) => {
+            <label className="mb-2 block text-xs font-medium">Printed A4 Invoice Accent Color</label>
+            <div className="flex flex-wrap items-center gap-2">
+              {[{ name: 'GlyphBook Indigo', hex: '#5B4EE6' }, ...BRAND_SWATCHES].map((s) => {
                 const selected = brandColor.toLowerCase() === s.hex.toLowerCase();
                 return (
                   <button
@@ -211,10 +210,10 @@ export function BrandingSettings() {
                     type="button"
                     onClick={() => setBrandColor(s.hex)}
                     title={s.name}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 cursor-pointer"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 cursor-pointer"
                     style={{ backgroundColor: s.hex, borderColor: selected ? 'var(--fg-primary)' : 'transparent' }}
                   >
-                    {selected && <Check size={14} color="#fff" />}
+                    {selected && <Check size={13} color="#fff" />}
                   </button>
                 );
               })}
@@ -222,17 +221,17 @@ export function BrandingSettings() {
                 type="color"
                 value={brandColor}
                 onChange={(e) => setBrandColor(e.target.value)}
-                className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+                className="h-7 w-9 cursor-pointer rounded border bg-transparent p-0.5"
                 style={{ borderColor: 'var(--border-strong)' }}
               />
             </div>
           </div>
         </form>
 
-        {/* Right Column: Modules + Device Pairing Code */}
-        <div className="space-y-6 lg:col-span-5">
-          <section className="gb-card space-y-3 p-6">
-            <h2 className="text-base font-semibold">Enabled Modules</h2>
+        {/* Right Column: Modules + Staff */}
+        <div className="space-y-5 lg:col-span-5">
+          <section className="gb-card space-y-2.5 p-5">
+            <h2 className="text-sm font-semibold">Enabled Modules</h2>
             {(
               [
                 ['tailoring', 'Tailoring & Measurements'],
@@ -244,7 +243,7 @@ export function BrandingSettings() {
             ).map(([key, label]) => (
               <label
                 key={key}
-                className="flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm cursor-pointer"
+                className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs cursor-pointer"
                 style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-subtle)' }}
               >
                 <span>{label}</span>
@@ -256,41 +255,6 @@ export function BrandingSettings() {
                 />
               </label>
             ))}
-          </section>
-
-          <section className="gb-card space-y-3 p-6">
-            <div className="flex items-center gap-2 text-base font-semibold">
-              <Server size={16} style={{ color: 'var(--accent)' }} />
-              <span>Device Server Setup Code</span>
-            </div>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-              Share this GlyphBill setup code with another shop PC or Android phone to link it to this Supabase server instantly.
-            </p>
-            {setupCode ? (
-              <div className="flex gap-2">
-                <input
-                  readOnly
-                  value={setupCode}
-                  className="gb-input tabular text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(setupCode);
-                    setCopiedCode(true);
-                    setTimeout(() => setCopiedCode(false), 2000);
-                  }}
-                  className="gb-btn gb-btn-secondary shrink-0 text-xs"
-                >
-                  {copiedCode ? <Check size={14} /> : <Copy size={14} />}
-                  {copiedCode ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            ) : (
-              <p className="text-xs" style={{ color: 'var(--warning)' }}>
-                Connect a Supabase project on the Sign In screen to generate a shareable GB1: setup code.
-              </p>
-            )}
           </section>
 
           <StaffManagementPanel />

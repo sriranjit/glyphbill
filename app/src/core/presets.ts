@@ -61,7 +61,7 @@ export const BUSINESS_PRESETS: BusinessPresetDefinition[] = [
     id: 'tailoring',
     title: 'Tailoring & Designer Boutique',
     summary: 'Custom garment orders, 24 tailor measurements, add-on charges, job slips & multi-order billing.',
-    defaultColor: '#7C2D4F',
+    defaultColor: '#5B4EE6',
     modules: {
       tailoring: true,
       inventory: false,

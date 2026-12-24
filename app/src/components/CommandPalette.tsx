@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Building2,
   History,
   LayoutDashboard,
   Moon,
@@ -72,8 +73,17 @@ export function CommandPalette() {
     if (isAdmin) {
       list.push(
         { id: 'nav-analytics', label: 'Analytics & Day-End Cash Book', hint: 'Admin only', icon: BarChart3, run: go('analytics') },
-        { id: 'nav-settings', label: 'White-Label Branding & Settings', hint: 'Logo, Name, Modules, Staff', icon: Settings, run: go('settings') },
+        { id: 'nav-settings', label: 'Business Branding & Settings', hint: 'Logo, Name, Modules, Staff', icon: Settings, run: go('settings') },
       );
+    }
+    if (profile?.role === 'super_admin') {
+      list.push({
+        id: 'nav-tenants',
+        label: 'Manage Customer Businesses (Tenants)',
+        hint: 'Super Admin',
+        icon: Building2,
+        run: go('tenants'),
+      });
     }
     list.push({
       id: 'toggle-theme',

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Organization, SeedCatalogItem, UserProfile } from '../types/database';
 import { applyBrandBranding } from './branding';
-import { getSupabaseClient, loadConnectionConfig } from './connection';
+import { getSupabaseClient } from './connection';
 import { getPendingQueueCount } from './offlineDb';
 import { BUSINESS_PRESETS } from './presets';
 
@@ -13,15 +13,17 @@ export type NavSection =
   | 'catalog'
   | 'history'
   | 'analytics'
-  | 'settings';
+  | 'settings'
+  | 'tenants';
 
 const THEME_KEY = 'glyphbill.theme.v1';
 const PREVIEW_ORG_KEY = 'glyphbill.preview.org.v1';
 const PREVIEW_ITEMS_KEY = 'glyphbill.preview.items.v1';
 
+// Default to Dark Theme — exact match to GlyphBook
 function readInitialTheme(): 'light' | 'dark' {
   const saved = localStorage.getItem(THEME_KEY);
-  return saved === 'dark' ? 'dark' : 'light';
+  return saved === 'light' ? 'light' : 'dark';
 }
 
 interface AppState {
@@ -32,12 +34,11 @@ interface AppState {
   selectedInvoiceId: number | null;
   pendingSyncCount: number;
   commandPaletteOpen: boolean;
-  sidebarCollapsed: boolean;
+  sidebarOpen: boolean;
   organization: Organization | null;
   profile: UserProfile | null;
   previewItems: SeedCatalogItem[];
   authError: string | null;
-  connectionLabel: string;
 
   initialize: () => Promise<void>;
   setTheme: (theme: 'light' | 'dark') => void;
@@ -49,7 +50,6 @@ interface AppState {
   toggleSidebar: () => void;
   signIn: (email: string, password: string) => Promise<boolean>;
   signOut: () => Promise<void>;
-  enterPreviewMode: (startInWizard?: boolean) => void;
   completeOnboarding: (payload: {
     org: Omit<Organization, 'id' | 'is_active'>;
     adminName: string;
@@ -66,44 +66,41 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedInvoiceId: null,
   pendingSyncCount: 0,
   commandPaletteOpen: false,
-  sidebarCollapsed: false,
+  sidebarOpen: true,
   organization: null,
   profile: null,
   previewItems: BUSINESS_PRESETS[0].seedItems,
   authError: null,
-  connectionLabel: loadConnectionConfig()?.label || 'Local Preview',
 
   setTheme: (theme) => {
     localStorage.setItem(THEME_KEY, theme);
-    const org = get().organization;
-    applyBrandBranding({ brandColor: org?.brand_color, businessName: org?.name, theme });
+    applyBrandBranding({ businessName: get().organization?.name, theme });
     set({ theme });
   },
 
   toggleTheme: () => {
-    const next = get().theme === 'light' ? 'dark' : 'light';
-    get().setTheme(next);
+    get().setTheme(get().theme === 'dark' ? 'light' : 'dark');
   },
 
   setActiveNav: (nav) => set({ activeNav: nav, selectedInvoiceId: null }),
   openInvoiceDetail: (invoiceId) => set({ selectedInvoiceId: invoiceId }),
   refreshSyncQueue: async () => {
-    const count = await getPendingQueueCount();
-    set({ pendingSyncCount: count });
+    set({ pendingSyncCount: await getPendingQueueCount() });
   },
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
-  toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
 
   initialize: async () => {
     const theme = get().theme;
     applyBrandBranding({ theme });
 
-    const cfg = loadConnectionConfig();
-    set({ connectionLabel: cfg?.label || 'Not Connected' });
-
     const supabase = getSupabaseClient();
     if (!supabase) {
-      set({ mode: 'unauthenticated', isPreviewMode: false, authError: null });
+      set({
+        mode: 'unauthenticated',
+        isPreviewMode: false,
+        authError: 'Supabase credentials are missing in app/.env.',
+      });
       return;
     }
 
@@ -144,11 +141,17 @@ export const useAppStore = create<AppState>((set, get) => ({
         .single();
 
       if (orgErr || !org) {
-        set({ mode: 'unauthenticated', authError: orgErr?.message || 'Unable to load business workspace.' });
+        set({ mode: 'unauthenticated', authError: orgErr?.message || 'Unable to load your business workspace.' });
         return;
       }
 
-      applyBrandBranding({ brandColor: org.brand_color, businessName: org.name, theme });
+      if (!org.is_active && profile.role !== 'super_admin') {
+        await supabase.auth.signOut();
+        set({ mode: 'unauthenticated', authError: 'This business workspace is currently paused. Contact support.' });
+        return;
+      }
+
+      applyBrandBranding({ businessName: org.name, theme });
       set({
         mode: 'ready',
         isPreviewMode: false,
@@ -157,7 +160,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         authError: null,
       });
     } catch (err) {
-      set({ mode: 'unauthenticated', authError: err instanceof Error ? err.message : 'Connection failed.' });
+      set({ mode: 'unauthenticated', authError: err instanceof Error ? err.message : 'Unable to reach cloud server.' });
     }
   },
 
@@ -165,7 +168,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ authError: null });
     const supabase = getSupabaseClient();
     if (!supabase) {
-      set({ authError: 'Connect a Supabase server first, or launch Local Preview.' });
+      set({ authError: 'Cloud server is not configured.' });
       return false;
     }
 
@@ -193,45 +196,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       organization: null,
       profile: null,
       activeNav: 'dashboard',
-      authError: null,
-    });
-  },
-
-  enterPreviewMode: (startInWizard = false) => {
-    const theme = get().theme;
-    const savedOrgRaw = localStorage.getItem(PREVIEW_ORG_KEY);
-    const savedItemsRaw = localStorage.getItem(PREVIEW_ITEMS_KEY);
-
-    if (!startInWizard && savedOrgRaw) {
-      try {
-        const org = JSON.parse(savedOrgRaw) as Organization;
-        const items = savedItemsRaw ? (JSON.parse(savedItemsRaw) as SeedCatalogItem[]) : BUSINESS_PRESETS[0].seedItems;
-        applyBrandBranding({ brandColor: org.brand_color, businessName: org.name, theme });
-        set({
-          mode: 'ready',
-          isPreviewMode: true,
-          organization: org,
-          previewItems: items,
-          profile: {
-            id: 'preview-admin',
-            org_id: org.id,
-            full_name: org.owner_name || 'Shop Owner',
-            username: 'admin',
-            role: 'super_admin',
-            is_active: true,
-          },
-          connectionLabel: 'Local Preview',
-        });
-        return;
-      } catch {
-        // fall through to wizard
-      }
-    }
-
-    set({
-      mode: 'needs_onboarding',
-      isPreviewMode: true,
-      connectionLabel: 'Local Preview',
+      selectedInvoiceId: null,
       authError: null,
     });
   },
@@ -239,14 +204,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   completeOnboarding: async ({ org, adminName, seedItems }) => {
     const theme = get().theme;
     if (get().isPreviewMode) {
-      const localOrg: Organization = {
-        ...org,
-        id: 'preview-org-1',
-        is_active: true,
-      };
+      const localOrg: Organization = { ...org, id: 'preview-org-1', is_active: true };
       localStorage.setItem(PREVIEW_ORG_KEY, JSON.stringify(localOrg));
       localStorage.setItem(PREVIEW_ITEMS_KEY, JSON.stringify(seedItems));
-      applyBrandBranding({ brandColor: localOrg.brand_color, businessName: localOrg.name, theme });
+      applyBrandBranding({ businessName: localOrg.name, theme });
       set({
         mode: 'ready',
         organization: localOrg,
@@ -265,7 +226,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     const supabase = getSupabaseClient();
-    if (!supabase) return { ok: false, error: 'Supabase client is not configured.' };
+    if (!supabase) return { ok: false, error: 'Cloud server is not configured.' };
 
     const { data, error } = await supabase.rpc('bootstrap_first_org', {
       p_payload: {
@@ -276,12 +237,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
 
     if (error || !data?.organization) {
-      return { ok: false, error: error?.message || 'Failed to bootstrap workspace.' };
+      return { ok: false, error: error?.message || 'Failed to set up business workspace.' };
     }
 
     const createdOrg = data.organization as Organization;
     const createdProfile = data.profile as UserProfile;
-    applyBrandBranding({ brandColor: createdOrg.brand_color, businessName: createdOrg.name, theme });
+    applyBrandBranding({ businessName: createdOrg.name, theme });
     set({
       mode: 'ready',
       organization: createdOrg,
@@ -293,18 +254,18 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateOrganization: async (patch) => {
     const current = get().organization;
-    if (!current) return { ok: false, error: 'No active organization.' };
+    if (!current) return { ok: false, error: 'No active workspace.' };
     const updated: Organization = { ...current, ...patch };
 
     if (get().isPreviewMode) {
       localStorage.setItem(PREVIEW_ORG_KEY, JSON.stringify(updated));
-      applyBrandBranding({ brandColor: updated.brand_color, businessName: updated.name, theme: get().theme });
+      applyBrandBranding({ businessName: updated.name, theme: get().theme });
       set({ organization: updated });
       return { ok: true };
     }
 
     const supabase = getSupabaseClient();
-    if (!supabase) return { ok: false, error: 'Supabase not connected.' };
+    if (!supabase) return { ok: false, error: 'Not connected.' };
 
     const { data, error } = await supabase
       .from('organizations')
@@ -318,7 +279,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     const persisted = data as Organization;
-    applyBrandBranding({ brandColor: persisted.brand_color, businessName: persisted.name, theme: get().theme });
+    applyBrandBranding({ businessName: persisted.name, theme: get().theme });
     set({ organization: persisted });
     return { ok: true };
   },

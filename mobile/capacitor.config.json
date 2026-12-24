@@ -4,12 +4,12 @@
   "webDir": "../app/dist",
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#f7f6f2"
+    "backgroundColor": "#0f1117"
   },
   "plugins": {
     "StatusBar": {
-      "style": "LIGHT",
-      "backgroundColor": "#ffffff"
+      "style": "DARK",
+      "backgroundColor": "#171a23"
     }
   }
 }

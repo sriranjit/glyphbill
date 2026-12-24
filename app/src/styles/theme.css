@@ -1,71 +1,104 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   GlyphBill Design Tokens — 1:1 Match with GlyphBook (Light & Dark Themes)
+   ========================================================================== */
+
 :root {
-  /* Light Theme — Warm Porcelain & Crisp Slate (built for bright shop counters) */
-  --bg-canvas: #f7f6f2;
-  --bg-sidebar: #f0eee8;
+  /* Light Theme — Exact GlyphBook Warm Paper & Crisp Slate */
+  --bg-chrome: #ebedf3;
+  --bg-sidebar: #f5f6fa;
+  --bg-toolbar: #fafbfe;
+  --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3f1ec;
-  --bg-hover: rgba(17, 24, 39, 0.045);
+  --bg-elevated: #ffffff;
+  --bg-subtle: #eff1f6;
+  --bg-hover: rgba(15, 23, 42, 0.055);
+  --bg-selection: rgba(91, 78, 230, 0.18);
 
-  --fg-primary: #14171f;
-  --fg-secondary: #475063;
-  --fg-muted: #6b7488;
+  --fg-primary: #181c28;
+  --fg-secondary: #4a5268;
+  --fg-muted: #788199;
+  --fg-faint: #a1a9bd;
 
-  --border: #e4e1d8;
-  --border-strong: #cfcbb9;
+  --border: #e1e4ed;
+  --border-subtle: rgba(15, 23, 42, 0.065);
+  --border-strong: #cdd2e0;
 
-  /* Dynamic White-Label Brand Accent (overridden live by branding.ts) */
-  --accent: #7c2d4f;
-  --accent-hover: #652340;
+  --accent: #5b4ee6;
+  --accent-hover: #4b3ed6;
+  --accent-soft: rgba(91, 78, 230, 0.11);
+  --accent-ring: rgba(91, 78, 230, 0.35);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(124, 45, 79, 0.1);
-  --accent-ring: rgba(124, 45, 79, 0.32);
 
-  /* Semantic Status Tokens */
-  --success: #15803d;
-  --success-soft: rgba(21, 128, 61, 0.11);
-  --warning: #b45309;
-  --warning-soft: rgba(180, 83, 9, 0.12);
-  --danger: #b91c1c;
-  --danger-soft: rgba(185, 28, 28, 0.11);
-  --info: #1d4ed8;
-  --info-soft: rgba(29, 78, 216, 0.1);
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.12);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.13);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.12);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.11);
 
-  --shadow-sm: 0 1px 2px rgba(20, 23, 31, 0.05);
-  --shadow-md: 0 8px 24px rgba(20, 23, 31, 0.08), 0 2px 6px rgba(20, 23, 31, 0.04);
-  --shadow-lg: 0 20px 48px rgba(20, 23, 31, 0.14), 0 4px 12px rgba(20, 23, 31, 0.06);
+  --kbd-bg: #eef0f6;
+  --kbd-border: #d5dae7;
 
-  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.08);
+
+  --scrollbar-thumb: rgba(15, 23, 42, 0.16);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
+
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* Dark Theme — Exact GlyphBook Deep Obsidian & Refined Slate */
 [data-theme='dark'] {
-  --bg-canvas: #101217;
-  --bg-sidebar: #161921;
-  --bg-surface: #1b1f29;
-  --bg-subtle: #232836;
-  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-chrome: #0c0e14;
+  --bg-sidebar: #11141c;
+  --bg-toolbar: #141822;
+  --bg-canvas: #171b26;
+  --bg-surface: #1d2230;
+  --bg-elevated: #1d2230;
+  --bg-subtle: #1f2433;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-selection: rgba(139, 123, 255, 0.28);
 
-  --fg-primary: #f2f4f8;
-  --fg-secondary: #b5bece;
-  --fg-muted: #848fa5;
+  --fg-primary: #e6eaf4;
+  --fg-secondary: #a6b0c7;
+  --fg-muted: #768099;
+  --fg-faint: #4e566d;
 
-  --border: #2a3040;
-  --border-strong: #3b4358;
+  --border: #252b3b;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: #343c52;
 
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.14);
+  --accent: #8b7bff;
+  --accent-hover: #9d90ff;
+  --accent-soft: rgba(139, 123, 255, 0.16);
+  --accent-ring: rgba(139, 123, 255, 0.42);
+  --accent-fg: #ffffff;
+
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
   --warning: #fbbf24;
   --warning-soft: rgba(251, 191, 36, 0.14);
   --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.14);
+  --danger-soft: rgba(248, 113, 113, 0.15);
   --info: #60a5fa;
   --info-soft: rgba(96, 165, 250, 0.14);
 
+  --kbd-bg: #23293a;
+  --kbd-border: #343c52;
+
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.36);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.62), 0 6px 18px rgba(0, 0, 0, 0.35);
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.13);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
 }
 
 *,
@@ -79,20 +112,21 @@ body,
 #root {
   height: 100%;
   margin: 0;
+  padding: 0;
 }
 
 body {
   font-family: var(--font-ui);
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-chrome);
   color: var(--fg-primary);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   caret-color: var(--accent);
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--bg-selection);
   color: var(--fg-primary);
 }
 
@@ -101,33 +135,170 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Consistent focus rings across every interactive element */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Subtle native scrollbar styling */
+/* GlyphBook Subtle Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  border-radius: 99px;
+  border: 2.5px solid transparent;
+  background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--fg-muted);
+  background: var(--scrollbar-thumb-hover);
+  border: 2.5px solid transparent;
+  background-clip: content-box;
 }
 
-/* Standard reusable controls (single consistent vocabulary) */
+/* Focus rings */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ==========================================================================
+   Exact GlyphBook Chrome: Topbar, Tabs, Command Trigger, Icon Buttons, Statusbar
+   ========================================================================== */
+
+.gb-topbar {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px 0 10px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.gb-brand-emblem {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #6c5ce7 0%, #8b7bff 52%, #a78bfa 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px var(--accent-ring);
+}
+
+.gb-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 35px;
+  margin-top: 5px;
+  padding: 0 12px;
+  border-radius: 9px 9px 0 0;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.gb-tab:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.gb-tab.active {
+  background: var(--bg-canvas);
+  color: var(--fg-primary);
+  border-color: var(--border);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.gb-cmd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-toolbar);
+  color: var(--fg-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background-color 0.12s;
+}
+
+.gb-cmd-trigger:hover {
+  border-color: var(--border-strong);
+  color: var(--fg-primary);
+}
+
+.gb-cmd-trigger kbd {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+}
+
+.gb-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-secondary);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.gb-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.gb-icon-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.gb-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 27px;
+  padding: 0 12px;
+  background: var(--bg-chrome);
+  border-top: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Exact GlyphBook Controls: Cards, Inputs, Buttons
+   ========================================================================== */
+
 .gb-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -137,48 +308,54 @@ a:focus-visible {
 
 .gb-input {
   width: 100%;
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--fg-primary);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 14px;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  padding: 7px 11px;
+  font-size: 13px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
 
 .gb-input::placeholder {
   color: var(--fg-muted);
 }
 
+.gb-input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
 .gb-input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-ring);
+  box-shadow: 0 0 0 2.5px var(--accent-ring);
 }
 
 .gb-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 13px;
   border-radius: 8px;
-  padding: 9px 15px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
   user-select: none;
 }
 
 .gb-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .gb-btn-primary {
   background: var(--accent);
-  color: var(--accent-fg);
+  color: #ffffff;
 }
 
 .gb-btn-primary:hover:not(:disabled) {
@@ -186,13 +363,14 @@ a:focus-visible {
 }
 
 .gb-btn-secondary {
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   color: var(--fg-primary);
-  border-color: var(--border-strong);
+  border-color: var(--border);
 }
 
 .gb-btn-secondary:hover:not(:disabled) {
-  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
 }
 
 .gb-btn-ghost {
@@ -209,11 +387,12 @@ a:focus-visible {
 @media print {
   aside,
   header,
+  footer,
   nav {
     display: none !important;
   }
   body {
     background: #ffffff !important;
+    color: #000000 !important;
   }
 }
-
