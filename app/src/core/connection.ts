@@ -61,7 +61,11 @@ export function loadConnectionConfig(): ConnectionConfig | null {
   }
 
   const envUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const envKey = (
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
   if (envUrl && envKey) {
     return {
       url: envUrl,
